@@ -293,7 +293,7 @@ dash.draw('score-detail', (el) => {
   bits.push('Séances : ' + s.seances.valeur + ' → ' + scFmt(s.seances.score, 1) + '/10');
   bits.push('Déficit : ' + (s.deficit ? scFmt(s.deficit.valeur, 0) + ' kcal sur ' + s.deficit.jours + ' j saisis → ' + scFmt(s.deficit.score, 1) + '/10' : 'aucun jour saisi'));
   bits.push('Protéines : ' + (s.proteines ? s.proteines.valeur + ' g/j en moyenne → ' + scFmt(s.proteines.score, 1) + '/10' : 'aucun jour saisi'));
-  el.textContent = 'Du ' + scDate(s.debut) + ' au ' + scDate(s.fin) + ' · ' + bits.join(' · ');
+  el.textContent = 'Du ' + scDate(s.debut) + ' au ' + scDate(s.fin) + ' : score ' + scFmt(s.score, 1) + '/10. ' + bits.join(' · ') + '.';
 });
 
 /* ---------- Corps : dessins ---------- */

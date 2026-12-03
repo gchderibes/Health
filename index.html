@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+<div class="sc-fond" aria-hidden="true"></div>
 <div class="sc-wrap">
   <header id="entete">
     <div class="sc-top">
@@ -71,11 +72,24 @@
         <li>Protéines : <span data-draw="obj-proteines">—</span> g par jour. Sommeil : <span data-draw="obj-sommeil">—</span> h par nuit. Pas : <span data-draw="obj-pas">—</span> par jour.</li>
         <li>Une HRV qui baisse et une FC au repos qui monte plusieurs jours de suite signalent une fatigue (entraînement, alcool, manque de sommeil, maladie) : c’est le moment d’alléger.</li>
         <li>Pour un avis médical (bilan sanguin, tension, cardio avant une reprise intensive), ce tableau peut servir de base de discussion avec ton médecin.</li>
-        <li>Score de la semaine (sur 10), calculé sur les 7 derniers jours complets (hier compris, aujourd’hui exclu) : perte de gras 35 % (0,4 kg de gras perdu par semaine, en moyenne 7 jours = 10/10), séances 25 % (5 séances = 10/10), déficit calorique cumulé 25 % (500 kcal par jour saisi = 10/10), protéines 15 % (moyenne de <span data-draw="obj-proteines">—</span> g par jour = 10/10). Si une donnée manque, les autres comptent davantage.</li>
-        <li>Détail actuel : <span data-draw="score-detail">—</span></li>
         <li>« Bilan 7 j » : mangé moins dépensé sur les 7 derniers jours complets (négatif = déficit). Comme le score, il s’arrête à hier pour ne pas compter une journée incomplète ; le tableau « Semaine par semaine » exclut aussi le jour en cours. « Séances du mois » : séances faites ce mois-ci / jour du mois.</li>
       </ul>
     </details>
+
+    <div class="sc-card" id="syn-score-criteres">
+      <h2 class="sc-h">Score de la semaine : les critères</h2>
+      <p class="sc-sub">Calculé sur les 7 derniers jours complets (hier compris, aujourd’hui exclu). Si une donnée manque, les autres critères comptent davantage.</p>
+      <table class="sc-table sc-criteres">
+        <thead><tr><th>Critère</th><th>Poids</th><th class="sc-txt">10/10 si…</th></tr></thead>
+        <tbody>
+          <tr><td>Perte de gras</td><td>35 %</td><td class="sc-txt">−0,4 kg de gras par semaine (moy. 7 j)</td></tr>
+          <tr><td>Séances</td><td>25 %</td><td class="sc-txt">5 séances faites</td></tr>
+          <tr><td>Déficit calorique</td><td>25 %</td><td class="sc-txt">500 kcal par jour saisi</td></tr>
+          <tr><td>Protéines</td><td>15 %</td><td class="sc-txt"><span data-draw="obj-proteines">—</span> g par jour en moyenne</td></tr>
+        </tbody>
+      </table>
+      <p class="sc-sub" style="margin-top:10px"><span data-draw="score-detail">—</span></p>
+    </div>
   </section>
 
   <!-- ===================== CORPS ===================== -->
@@ -277,6 +291,17 @@
 
   <!-- ===================== SÉANCES ===================== -->
   <section class="sc-section" id="seances" data-tabpanel role="tabpanel" hidden>
+    <div id="seances-pas">
+      <h2 class="sc-h">Pas par jour</h2>
+      <div class="sc-filtre" role="group" aria-label="Période">
+        <button type="button" class="sc-btn-sm" data-pas="7" aria-pressed="true">7 jours</button>
+        <button type="button" class="sc-btn-sm" data-pas="mois" aria-pressed="false">Mois</button>
+        <button type="button" class="sc-btn-sm" data-pas="annee" aria-pressed="false">Année</button>
+      </div>
+      <p class="sc-sub">Objectif <span data-draw="obj-pas">—</span> pas. Journées terminées seulement. <span id="pas-moyenne"></span></p>
+      <div class="sc-chart dash-skeleton" data-draw="ch-pas"></div>
+    </div>
+
     <div id="seances-par-mois">
       <h2 class="sc-h">Séances par mois</h2>
       <p class="sc-sub">Une séance = un groupe musculaire travaillé. Deux groupes le même jour comptent pour deux. Les abdos sont suivis à part depuis septembre.</p>
@@ -332,17 +357,6 @@
       <h2 class="sc-h">Séances planifiées</h2>
       <ul class="sc-list" data-draw="a-venir"></ul>
       <p class="sc-msg sc-err" id="seance-maj-fail" hidden>La modification n’a pas été enregistrée.</p>
-    </div>
-
-    <div id="seances-pas">
-      <h2 class="sc-h">Pas par jour</h2>
-      <div class="sc-filtre" role="group" aria-label="Période">
-        <button type="button" class="sc-btn-sm" data-pas="7" aria-pressed="true">7 jours</button>
-        <button type="button" class="sc-btn-sm" data-pas="mois" aria-pressed="false">Mois</button>
-        <button type="button" class="sc-btn-sm" data-pas="annee" aria-pressed="false">Année</button>
-      </div>
-      <p class="sc-sub">Objectif <span data-draw="obj-pas">—</span> pas. Journées terminées seulement. <span id="pas-moyenne"></span></p>
-      <div class="sc-chart dash-skeleton" data-draw="ch-pas"></div>
     </div>
 
     <div id="seances-detail-mois">

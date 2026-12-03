@@ -116,6 +116,28 @@ function scOuvreForm(formId) {
 
 function scRemplirRepas(texte) {
   const r = scParseRepas(texte);
+  // Sans kcal dites : estimation à partir des aliments (« deux œufs, un avocat… »)
+  if (scKcal(scNorm(texte)) === undefined && window.scEstimerRepas) {
+    const e = scEstimerRepas(texte);
+    if (e.items.length) {
+      scOuvreForm('form-repas');
+      if (r.date) document.querySelectorAll('#form-repas').forEach((f) => { const j = f.elements.namedItem('jour'); if (j) j.value = r.date; });
+      if (r.moment) scChamp('form-repas', 'moment', r.moment);
+      scChamp('form-repas', 'kcal', e.kcal);
+      scChamp('form-repas', 'proteines', e.proteines);
+      scChamp('form-repas', 'alcool', e.alcool || '');
+      const nom = e.items.map((i, k) => (k ? i.libelle.charAt(0).toLowerCase() + i.libelle.slice(1) : i.libelle)).join(', ');
+      scChamp('form-repas', 'nom', nom.length > 60 ? nom.slice(0, 59) + '…' : nom);
+      const lignes = e.items.map((i) => '• ' + i.libelle + ' : ' + scFmt(i.kcal, 0) + ' kcal, ' + scFmt(i.prot, 0) + ' g de protéines');
+      scDicteeInfo.repas = 'Estimation d’après des valeurs moyennes' + (r.date && r.date !== scToday() ? ' (' + scDateJ(r.date) + ')' : '') + ' :\n'
+        + lignes.join('\n') + '\nTotal : ' + scFmt(e.kcal, 0) + ' kcal, ' + scFmt(e.proteines, 0) + ' g de protéines.'
+        + (e.inconnus.length ? '\nNon reconnu : ' + e.inconnus.join(', ') + '. Ajoute-le aux chiffres à la main.' : '')
+        + '\nVérifie ou corrige les chiffres, puis touche « Ajouter ».';
+      dash.draw('dictee-repas-info');
+      return;
+    }
+  }
+  scOuvreForm('form-repas');
   if (r.date) document.querySelectorAll('#form-repas').forEach((f) => { const j = f.elements.namedItem('jour'); if (j) j.value = r.date; });
   if (r.moment) scChamp('form-repas', 'moment', r.moment);
   scChamp('form-repas', 'kcal', r.kcal);
@@ -123,7 +145,7 @@ function scRemplirRepas(texte) {
   scChamp('form-repas', 'alcool', r.alcool);
   scChamp('form-repas', 'nom', r.nom);
   scDicteeInfo.repas = r.kcal === undefined
-    ? 'Je n’ai pas trouvé de kcal. Exemple : « déjeuner poulet riz 650 calories 45 grammes de protéines ».'
+    ? 'Je n’ai reconnu ni aliment ni kcal. Exemples : « deux œufs, un avocat et deux tranches de pain de mie » ou « déjeuner 650 kcal 45 g de protéines ».'
     : 'Compris : ' + [r.date && r.date !== scToday() ? scDateJ(r.date) : '', r.moment || '', scFmt(r.kcal, 0) + ' kcal',
       r.proteines != null ? scFmt(r.proteines, Number.isInteger(r.proteines) ? 0 : 1) + ' g de protéines' : '',
       r.alcool ? r.alcool + ' verre(s)' : '', r.nom || ''].filter(Boolean).join(' · ') + '. Vérifie puis touche « Ajouter ».';

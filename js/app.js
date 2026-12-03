@@ -37,8 +37,12 @@ dash.calc('mesures', {
     return rows.map((r) => {
       const fenetre = rows.filter((q) => t(q.date) <= t(r.date) && t(q.date) > t(r.date) - 7 * 864e5);
       const mg = r.poids * r.graisse / 100;
+      const moy = (f) => fenetre.reduce((s, q) => s + f(q), 0) / fenetre.length;
       return {...r, masse_grasse_kg: r1(mg), masse_maigre_kg: r1(r.poids - mg),
-        moyenne_7j: r1(fenetre.reduce((s, q) => s + q.poids, 0) / fenetre.length)};
+        moyenne_7j: r1(moy((q) => q.poids)),
+        graisse_7j: r1(moy((q) => q.graisse)),
+        mg_7j: r1(moy((q) => q.poids * q.graisse / 100)),
+        muscle_7j: r1(moy((q) => q.muscle))};
     });
   }
 });

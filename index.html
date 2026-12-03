@@ -38,52 +38,20 @@
 
   <!-- ===================== SYNTHÈSE ===================== -->
   <section class="sc-section" id="synthese" data-tabpanel role="tabpanel">
-    <div class="sc-tiles" id="synthese-chiffres">
-      <div class="sc-card" id="syn-poids">
-        <p class="sc-label">Poids</p>
-        <p class="sc-big"><span class="dash-skeleton" data-draw="y-poids">—</span> <span class="sc-unit">kg</span></p>
-        <p class="sc-delta"><span data-draw="y-dpoids">—</span> kg depuis le début</p>
-      </div>
-      <div class="sc-card" id="syn-graisse">
-        <p class="sc-label">Masse grasse</p>
-        <p class="sc-big"><span class="dash-skeleton" data-draw="y-graisse">—</span> <span class="sc-unit">%</span></p>
-        <p class="sc-delta"><span data-draw="y-dgraisse">—</span> pt depuis le début</p>
-      </div>
-      <div class="sc-card" id="syn-bilan">
-        <p class="sc-label">Bilan calorique de la semaine</p>
-        <p class="sc-big"><span class="dash-skeleton" data-draw="y-bilan">—</span> <span class="sc-unit">kcal</span></p>
-        <p class="sc-delta">sur <span data-draw="y-jours">—</span> jour(s) saisi(s)</p>
-      </div>
-      <div class="sc-card" id="syn-seances">
-        <p class="sc-label">Séances de la semaine</p>
-        <p class="sc-big"><span class="dash-skeleton" data-draw="y-faites">—</span> <span class="sc-unit">/ <span data-draw="y-prevues">—</span></span></p>
-        <p class="sc-delta">faites / prévues</p>
-      </div>
-      <div class="sc-card" id="syn-sommeil">
-        <p class="sc-label">Sommeil moyen (semaine)</p>
-        <p class="sc-big"><span class="dash-skeleton" data-draw="y-sommeil">—</span> <span class="sc-unit">h</span></p>
-        <p class="sc-delta">objectif <span data-draw="obj-sommeil">—</span> h</p>
-      </div>
-      <div class="sc-card" id="syn-hrv">
-        <p class="sc-label">HRV moyenne (semaine)</p>
-        <p class="sc-big"><span class="dash-skeleton" data-draw="y-hrv">—</span> <span class="sc-unit">ms</span></p>
-        <p class="sc-delta">FC au repos : <span data-draw="y-fc">—</span> bpm</p>
-      </div>
-      <div class="sc-card" id="syn-proteines">
-        <p class="sc-label">Protéines (moyenne / jour)</p>
-        <p class="sc-big"><span class="dash-skeleton" data-draw="y-prot">—</span> <span class="sc-unit">g</span></p>
-        <p class="sc-delta">objectif <span data-draw="obj-proteines">—</span> g</p>
-      </div>
-      <div class="sc-card" id="syn-alcool">
-        <p class="sc-label">Alcool (semaine)</p>
-        <p class="sc-big"><span class="dash-skeleton" data-draw="y-alcool">—</span> <span class="sc-unit">verres</span></p>
-        <p class="sc-delta">pas : <span data-draw="y-pas">—</span> / jour</p>
-      </div>
+    <div class="sc-ronds" id="syn-ronds">
+      <div class="sc-rond"><div class="sc-rond-cercle" data-draw="rond-sommeil"></div><p class="sc-rond-label">Sommeil</p></div>
+      <div class="sc-rond"><div class="sc-rond-cercle" data-draw="rond-score"></div><p class="sc-rond-label">Score semaine</p></div>
+      <div class="sc-rond"><div class="sc-rond-cercle" data-draw="rond-deficit"></div><p class="sc-rond-label" id="lbl-deficit">Déficit 7 j (kcal)</p></div>
+      <div class="sc-rond"><div class="sc-rond-cercle" data-draw="rond-seances"></div><p class="sc-rond-label">Séances du mois</p></div>
     </div>
 
-    <div id="syn-prochaines">
-      <h2 class="sc-h">Prochaines séances</h2>
-      <ul class="sc-list" data-draw="prochaines"></ul>
+    <div class="sc-jauge" id="syn-preparation" data-draw="jauge-preparation"></div>
+
+    <div class="sc-card sc-conseil" id="syn-conseil">
+      <h2 class="sc-h">À retenir</h2>
+      <p class="sc-conseil-texte" data-draw="syn-retenir">—</p>
+      <h3 class="sc-h3">Pour aujourd’hui</h3>
+      <ul class="sc-conseil-liste" data-draw="syn-reco"></ul>
     </div>
 
     <div id="syn-semaines">
@@ -105,12 +73,19 @@
         <li>Protéines : <span data-draw="obj-proteines">—</span> g par jour. Sommeil : <span data-draw="obj-sommeil">—</span> h par nuit. Pas : <span data-draw="obj-pas">—</span> par jour.</li>
         <li>Une HRV qui baisse et une FC au repos qui monte plusieurs jours de suite signalent une fatigue (entraînement, alcool, manque de sommeil, maladie) : c’est le moment d’alléger.</li>
         <li>Pour un avis médical (bilan sanguin, tension, cardio avant une reprise intensive), ce tableau peut servir de base de discussion avec ton médecin.</li>
+        <li>Score de la semaine (sur 10), calculé sur les 7 derniers jours complets (hier compris, aujourd’hui exclu) : perte de gras 40 % (0,4 kg de gras perdu par semaine, en moyenne 7 jours = 10/10), séances 30 % (5 séances = 10/10), déficit calorique cumulé 30 % (500 kcal par jour saisi = 10/10). Si une donnée manque, les autres comptent davantage.</li>
+        <li>Détail actuel : <span data-draw="score-detail">—</span></li>
+        <li>Les ronds « Déficit 7 j » et « Score semaine » s’arrêtent à hier pour ne pas compter une journée incomplète. « Séances du mois » : séances faites ce mois-ci / jour du mois.</li>
       </ul>
     </details>
   </section>
 
   <!-- ===================== CORPS ===================== -->
   <section class="sc-section" id="corps" data-tabpanel role="tabpanel" hidden>
+    <div class="sc-corps-haut">
+      <div class="sc-jauge sc-jauge-corps" id="corps-jauge" data-draw="jauge-gras"></div>
+      <div class="sc-rond sc-rond-grand"><div class="sc-rond-cercle" data-draw="rond-score-corps"></div><p class="sc-rond-label">Score semaine</p></div>
+    </div>
     <p class="sc-lede" id="corps-resume">Depuis le <span data-draw="r-debut">—</span> : <b data-draw="r-dpoids">—</b> kg et <b data-draw="r-dgras">—</b> pt de masse grasse. <span class="sc-obj-todo">Pour atteindre <span data-draw="obj-gras15">—</span> %, il reste environ <b data-draw="r-reste15">—</b> kg de gras à perdre.</span><span class="sc-obj-done" hidden>Premier palier de masse grasse atteint.</span><span data-draw="r-switch"></span></p>
 
     <div class="sc-grid2">
@@ -146,32 +121,15 @@
       </details>
     </div>
 
-    <div class="sc-tiles" id="corps-chiffres">
-      <div class="sc-card" id="tuile-poids">
-        <p class="sc-label">Poids</p>
-        <p class="sc-big"><span class="dash-skeleton" data-draw="t-poids">—</span> <span class="sc-unit">kg</span></p>
-        <p class="sc-delta"><span data-draw="t-dpoids">—</span> kg depuis le début</p>
+    <div id="corps-chiffres">
+      <div class="sc-anneaux">
+        <div class="sc-anneau"><div class="sc-anneau-rond" data-draw="anneau-poids"></div><p class="sc-rond-label">Poids</p><p class="sc-anneau-obj" data-draw="obj-anneau" data-pour="poids"></p></div>
+        <div class="sc-anneau"><div class="sc-anneau-rond" data-draw="anneau-gras"></div><p class="sc-rond-label">Gras (kg)</p><p class="sc-anneau-obj" data-draw="obj-anneau" data-pour="gras"></p></div>
+        <div class="sc-anneau"><div class="sc-anneau-rond" data-draw="anneau-muscle"></div><p class="sc-rond-label">Masse musculaire</p><p class="sc-anneau-obj" data-draw="obj-anneau" data-pour="muscle"></p></div>
+        <div class="sc-anneau"><div class="sc-anneau-rond" data-draw="anneau-taille"></div><p class="sc-rond-label">Tour de taille</p><p class="sc-anneau-obj" data-draw="obj-anneau" data-pour="taille"></p></div>
+        <div class="sc-anneau"><div class="sc-anneau-rond" data-draw="anneau-cible"></div><p class="sc-rond-label">Poids cible</p><p class="sc-anneau-obj" data-draw="obj-anneau" data-pour="cible"></p></div>
       </div>
-      <div class="sc-card" id="tuile-gras-kg">
-        <p class="sc-label">Gras (en kg)</p>
-        <p class="sc-big"><span class="dash-skeleton" data-draw="t-mg">—</span> <span class="sc-unit">kg</span></p>
-        <p class="sc-delta"><span data-draw="t-dmg">—</span> kg depuis le début</p>
-      </div>
-      <div class="sc-card" id="tuile-muscle">
-        <p class="sc-label">Masse musculaire</p>
-        <p class="sc-big"><span class="dash-skeleton" data-draw="t-muscle">—</span> <span class="sc-unit">%</span></p>
-        <p class="sc-delta"><span data-draw="t-dmuscle">—</span> pt depuis le début</p>
-      </div>
-      <div class="sc-card" id="tuile-taille">
-        <p class="sc-label">Tour de taille</p>
-        <p class="sc-big"><span class="dash-skeleton" data-draw="t-taille">—</span> <span class="sc-unit">cm</span></p>
-        <p class="sc-delta"><span data-draw="t-dtaille">—</span> cm depuis le début</p>
-      </div>
-      <div class="sc-card" id="tuile-cible">
-        <p class="sc-label">Poids cible à <span data-draw="obj-gras15">—</span> %</p>
-        <p class="sc-big"><span class="dash-skeleton" data-draw="t-cible15">—</span> <span class="sc-unit">kg</span></p>
-        <p class="sc-delta">À <span data-draw="obj-gras10">—</span> % : <span data-draw="t-cible10">—</span> kg</p>
-      </div>
+      <div class="sc-legende-anneau"><span><i style="background:#fff"></i>Objectif</span><span><i style="background:rgba(255,255,255,.45)"></i>Départ</span><span><i style="background:#ff9f43"></i>Moyenne 7 j</span><span><i style="background:#4ea8ff"></i>Aujourd’hui</span></div>
     </div>
 
     <div id="graphique-poids">
@@ -309,6 +267,13 @@
 
   <!-- ===================== SÉANCES ===================== -->
   <section class="sc-section" id="seances" data-tabpanel role="tabpanel" hidden>
+    <div id="seances-par-mois">
+      <h2 class="sc-h">Séances par mois</h2>
+      <p class="sc-sub">Une séance = un groupe musculaire travaillé. Deux groupes le même jour comptent pour deux. Les abdos sont suivis à part depuis septembre.</p>
+      <div class="sc-legend"><span><span class="sc-sw" data-sw="0"></span>Pecs</span><span><span class="sc-sw" data-sw="1"></span>Dos</span><span><span class="sc-sw" data-sw="2"></span>Épaules</span><span><span class="sc-sw" data-sw="3"></span>Abdos</span><span><span class="sc-sw" data-sw="4"></span>Cardio / jambes</span><span><span class="sc-sw" data-sw="5"></span>Biceps</span><span><span class="sc-sw" data-sw="6"></span>Autres</span><span><span class="sc-sw sc-sw-muted"></span>Sans détail</span></div>
+      <div class="sc-chart dash-skeleton" data-draw="ch-mois"></div>
+    </div>
+
     <details class="sc-card sc-saisie" id="saisie-seance">
       <summary class="sc-h">Ajouter ou planifier une séance</summary>
       <p class="sc-sub">Une date future est enregistrée comme séance planifiée. Durée vide : ta durée habituelle (pecs et cardio 1 h, dos et épaules 45 min, abdos et biceps 30 min). Kcal vides : estimées d’après le type, la durée et ton poids.</p>
@@ -359,11 +324,8 @@
       <p class="sc-msg sc-err" id="seance-maj-fail" hidden>La modification n’a pas été enregistrée.</p>
     </div>
 
-    <div id="seances-par-mois">
-      <h2 class="sc-h">Séances par mois</h2>
-      <p class="sc-sub">Une séance = un groupe musculaire travaillé. Deux groupes le même jour comptent pour deux. Les abdos sont suivis à part depuis septembre.</p>
-      <div class="sc-legend"><span><span class="sc-sw" data-sw="0"></span>Pecs</span><span><span class="sc-sw" data-sw="1"></span>Dos</span><span><span class="sc-sw" data-sw="2"></span>Épaules</span><span><span class="sc-sw" data-sw="3"></span>Abdos</span><span><span class="sc-sw" data-sw="4"></span>Cardio / jambes</span><span><span class="sc-sw" data-sw="5"></span>Biceps</span><span><span class="sc-sw" data-sw="6"></span>Autres</span><span><span class="sc-sw sc-sw-muted"></span>Sans détail</span></div>
-      <div class="sc-chart dash-skeleton" data-draw="ch-mois"></div>
+    <div id="seances-detail-mois">
+      <h2 class="sc-h">Détail par mois</h2>
       <div class="sc-tablewrap">
         <table class="sc-table">
           <thead><tr><th>Mois</th><th>Total</th><th>Jours</th><th>Pecs</th><th>Dos</th><th>Épaules</th><th>Abdos</th><th>Cardio / jambes</th><th>Biceps</th><th>Autres</th></tr></thead>
@@ -385,11 +347,11 @@
 
   <!-- ===================== ALIMENTATION ===================== -->
   <section class="sc-section" id="alimentation" data-tabpanel role="tabpanel" hidden>
-    <div class="sc-card" id="saisie-repas">
-      <h2 class="sc-h">Ajouter un repas</h2>
-      <p class="sc-sub">Un ajout à chaque fois que tu manges : ils s’additionnent sur la journée.</p>
+    <details class="sc-card sc-saisie" id="saisie-repas">
+      <summary class="sc-h">Ajouter un repas</summary>
+      <p class="sc-sub">Un ajout à chaque fois que tu manges : ils s’additionnent sur la journée. Dicte ce que tu as mangé (« deux œufs, un avocat et deux tranches de pain de mie ») : les kcal et protéines sont estimées d’après des valeurs moyennes. Tu peux aussi donner directement les chiffres.</p>
       <div class="sc-dictee">
-        <input type="text" class="sc-dictee-input" id="dictee-repas-texte" placeholder="« déjeuner poulet riz 650 kcal 45 g de protéines »" autocomplete="off" enterkeyhint="done" aria-label="Phrase à dicter ou à écrire pour le repas">
+        <input type="text" class="sc-dictee-input" id="dictee-repas-texte" placeholder="« deux œufs, un avocat, deux tranches de pain de mie »" autocomplete="off" enterkeyhint="done" aria-label="Phrase à dicter ou à écrire pour le repas">
         <button type="button" class="sc-btn-sm sc-micro" id="dictee-repas-micro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Dicter</button>
         <button type="button" class="sc-btn-sm" id="dictee-repas-remplir">Remplir</button>
       </div>
@@ -408,7 +370,7 @@
       <p class="sc-msg sc-ok" id="repas-ok" hidden>Repas ajouté.</p>
       <p class="sc-msg sc-err" id="repas-bad" hidden>Indique les kcal (entre 0 et 5 000). Protéines entre 0 et 300 g, alcool entre 0 et 20 verres.</p>
       <p class="sc-msg sc-err" id="repas-fail" hidden>Le repas n’a pas été enregistré.</p>
-    </div>
+    </details>
 
     <div class="sc-card" id="aujourdhui">
       <h2 class="sc-h">Aujourd’hui</h2>
@@ -423,10 +385,13 @@
         <p class="sc-delta">Reste <span data-draw="aj-reste-prot">—</span> g</p>
       </div>
       <p class="sc-delta">Dépense estimée sur la journée : <span data-draw="aj-depense">—</span> kcal. Bilan provisoire : <span data-draw="aj-bilan">—</span> kcal.</p>
-      <h3 class="sc-h3">Repas des 7 derniers jours</h3>
+    </div>
+
+    <details class="sc-card sc-saisie" id="repas-recents">
+      <summary class="sc-h">Repas des 7 derniers jours</summary>
       <ul class="sc-list" data-draw="repas-liste"></ul>
       <p class="sc-msg sc-err" id="repas-suppr-fail" hidden>La suppression n’a pas été enregistrée.</p>
-    </div>
+    </details>
 
     <details class="sc-card sc-saisie" id="saisie-journal">
       <summary class="sc-h">Corriger la dépense d’une journée</summary>
@@ -514,6 +479,8 @@
 <script src="js/engine.js"></script>
 <script src="js/app.js"></script>
 <script src="js/forms.js"></script>
+<script src="js/aliments.js"></script>
+<script src="js/visuel.js"></script>
 <script src="js/dictee.js"></script>
 <script>window.sante.demarrer();</script>
 </body>

@@ -1,0 +1,57 @@
+/* Variables de thème (clair / sombre) et réglages de base */
+:root{
+  color-scheme:light dark;
+  --cds-gap-xs:4px;--cds-gap-sm:8px;--cds-gap-md:12px;--cds-gap-lg:16px;--cds-gap-xl:24px;
+  --cds-pad-xs:4px;--cds-pad-sm:8px;--cds-pad-md:12px;--cds-pad-lg:16px;
+  --cds-radius:8px;
+  --cds-font-size-title:30px;--cds-font-size-heading:18px;--cds-font-size-body:16px;--cds-font-size-caption:13px;
+  --cds-font-weight-medium:600;
+  --font-anthropic-serif:ui-serif,"New York",Georgia,"Times New Roman",serif;
+  --font-anthropic-sans:-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif;
+
+  --color-bg:#f6f5f1;
+  --color-panel:#ffffff;
+  --color-fg:#1f1e1b;
+  --color-fg-muted:#6c6a64;
+  --color-border-line:#e2dfd7;
+  --color-ok:#2c7a4b;
+  --color-bad:#c0392b;
+
+  --cds-chart-grid:#ebe8e1;
+  --cds-chart-axis:#b6b2a8;
+  --cds-chart-reference:#8f8b81;
+  --cds-chart-muted:#c9c5bb;
+  --cds-chart-status-critical:#d4574a;
+  --cds-text-secondary:#6c6a64;
+  --cds-surface-popover:#ffffff;
+  --cds-border:#e2dfd7;
+  --cds-shadow-popover:0 4px 16px rgba(0,0,0,.12);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --color-bg:#151514;
+    --color-panel:#201f1d;
+    --color-fg:#ecebe6;
+    --color-fg-muted:#a29f97;
+    --color-border-line:#34322e;
+    --color-ok:#5cc28a;
+    --color-bad:#ef6f5f;
+
+    --cds-chart-grid:#2c2a27;
+    --cds-chart-axis:#55524c;
+    --cds-chart-reference:#8a867d;
+    --cds-chart-muted:#4d4a44;
+    --cds-chart-status-critical:#e3705f;
+    --cds-text-secondary:#a29f97;
+    --cds-surface-popover:#2a2926;
+    --cds-border:#3b3934;
+    --cds-shadow-popover:0 4px 16px rgba(0,0,0,.5);
+  }
+}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(--font-anthropic-sans);font-size:var(--cds-font-size-body);line-height:1.45;-webkit-tap-highlight-color:transparent;}
+a{color:inherit;}
+button{touch-action:manipulation;}
+.dash-skeleton{opacity:.45;}
+.dash-select{appearance:auto;}
+[hidden]{display:none !important;}

@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Santé</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Santé">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151514" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="sc-wrap">
+  <header id="entete">
+    <div class="sc-top">
+      <h1 class="sc-title">Tableau de bord santé</h1>
+      <button type="button" class="sc-sync" id="sync" data-etat="encours" aria-label="Synchronisation et réglages"><span class="sc-sync-dot"></span><span id="sync-texte">…</span></button>
+    </div>
+    <p class="sc-lede" id="resume">Cette semaine : bilan calorique de <b data-draw="s-bilan">—</b> kcal sur les jours saisis, soit <b data-draw="s-gras">—</b> kg de gras en théorie, et <b data-draw="s-faites">—</b> séance(s) faite(s) sur <b data-draw="s-prevues">—</b> prévue(s).</p>
+    <p class="sc-cap">Dernière pesée : <span data-draw="t-date">—</span></p>
+  </header>
+
+  <nav class="sc-tabs" role="tablist" aria-label="Rubriques" id="onglets">
+    <button type="button" class="sc-tab" role="tab" data-tab="synthese" aria-selected="true"><svg class="sc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Synthèse</span></button>
+    <button type="button" class="sc-tab" role="tab" data-tab="corps" aria-selected="false"><svg class="sc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><path d="M5 10h14M12 10v5M9 22l3-7 3 7"/></svg><span>Corps</span></button>
+    <button type="button" class="sc-tab" role="tab" data-tab="sommeil" aria-selected="false"><svg class="sc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><span>Sommeil<span class="sc-tab-long"> &amp; récupération</span></span></button>
+    <button type="button" class="sc-tab" role="tab" data-tab="seances" aria-selected="false"><svg class="sc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></svg><span>Séances</span></button>
+    <button type="button" class="sc-tab" role="tab" data-tab="alimentation" aria-selected="false"><svg class="sc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-2 6 0 8v10"/></svg><span>Repas</span></button>
+  </nav>
+
+  <!-- ===================== SYNTHÈSE ===================== -->
+  <section class="sc-section" id="synthese" data-tabpanel role="tabpanel">
+    <div class="sc-tiles" id="synthese-chiffres">
+      <div class="sc-card" id="syn-poids">
+        <p class="sc-label">Poids</p>
+        <p class="sc-big"><span class="dash-skeleton" data-draw="y-poids">—</span> <span class="sc-unit">kg</span></p>
+        <p class="sc-delta"><span data-draw="y-dpoids">—</span> kg depuis le début</p>
+      </div>
+      <div class="sc-card" id="syn-graisse">
+        <p class="sc-label">Masse grasse</p>
+        <p class="sc-big"><span class="dash-skeleton" data-draw="y-graisse">—</span> <span class="sc-unit">%</span></p>
+        <p class="sc-delta"><span data-draw="y-dgraisse">—</span> pt depuis le début</p>
+      </div>
+      <div class="sc-card" id="syn-bilan">
+        <p class="sc-label">Bilan calorique de la semaine</p>
+        <p class="sc-big"><span class="dash-skeleton" data-draw="y-bilan">—</span> <span class="sc-unit">kcal</span></p>
+        <p class="sc-delta">sur <span data-draw="y-jours">—</span> jour(s) saisi(s)</p>
+      </div>
+      <div class="sc-card" id="syn-seances">
+        <p class="sc-label">Séances de la semaine</p>
+        <p class="sc-big"><span class="dash-skeleton" data-draw="y-faites">—</span> <span class="sc-unit">/ <span data-draw="y-prevues">—</span></span></p>
+        <p class="sc-delta">faites / prévues</p>
+      </div>
+      <div class="sc-card" id="syn-sommeil">
+        <p class="sc-label">Sommeil moyen (semaine)</p>
+        <p class="sc-big"><span class="dash-skeleton" data-draw="y-sommeil">—</span> <span class="sc-unit">h</span></p>
+        <p class="sc-delta">objectif <span data-draw="obj-sommeil">—</span> h</p>
+      </div>
+      <div class="sc-card" id="syn-hrv">
+        <p class="sc-label">HRV moyenne (semaine)</p>
+        <p class="sc-big"><span class="dash-skeleton" data-draw="y-hrv">—</span> <span class="sc-unit">ms</span></p>
+        <p class="sc-delta">FC au repos : <span data-draw="y-fc">—</span> bpm</p>
+      </div>
+      <div class="sc-card" id="syn-proteines">
+        <p class="sc-label">Protéines (moyenne / jour)</p>
+        <p class="sc-big"><span class="dash-skeleton" data-draw="y-prot">—</span> <span class="sc-unit">g</span></p>
+        <p class="sc-delta">objectif <span data-draw="obj-proteines">—</span> g</p>
+      </div>
+      <div class="sc-card" id="syn-alcool">
+        <p class="sc-label">Alcool (semaine)</p>
+        <p class="sc-big"><span class="dash-skeleton" data-draw="y-alcool">—</span> <span class="sc-unit">verres</span></p>
+        <p class="sc-delta">pas : <span data-draw="y-pas">—</span> / jour</p>
+      </div>
+    </div>
+
+    <div id="syn-prochaines">
+      <h2 class="sc-h">Prochaines séances</h2>
+      <ul class="sc-list" data-draw="prochaines"></ul>
+    </div>
+
+    <div id="syn-semaines">
+      <h2 class="sc-h">Semaine par semaine</h2>
+      <p class="sc-sub">Le gras théorique, c’est le bilan calorique des jours saisis divisé par <span data-draw="obj-kcal_par_kg">—</span> kcal par kg. S’il suit la balance, ton suivi alimentaire est fiable.</p>
+      <div class="sc-tablewrap">
+        <table class="sc-table">
+          <thead><tr><th>Semaine du</th><th>Poids moy. (kg)</th><th>Bilan (kcal)</th><th>Gras théorique (kg)</th><th>Séances</th><th>Protéines (g/j)</th><th>Sommeil (h)</th><th>HRV (ms)</th><th>Alcool (verres)</th></tr></thead>
+          <tbody data-draw="tbl-semaines"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <details class="sc-notes" id="reperes">
+      <summary>Repères et objectifs</summary>
+      <ul>
+        <li>Masse grasse : premier palier à <span data-draw="obj-gras15">—</span> %, objectif final à <span data-draw="obj-gras10">—</span> %.</li>
+        <li>Apport cible : environ <span data-draw="obj-kcal_cible">—</span> kcal par jour en moyenne sur la semaine, soit un déficit d’environ <span data-draw="obj-deficit">—</span> kcal par jour (≈ 0,5 kg par semaine).</li>
+        <li>Protéines : <span data-draw="obj-proteines">—</span> g par jour. Sommeil : <span data-draw="obj-sommeil">—</span> h par nuit. Pas : <span data-draw="obj-pas">—</span> par jour.</li>
+        <li>Une HRV qui baisse et une FC au repos qui monte plusieurs jours de suite signalent une fatigue (entraînement, alcool, manque de sommeil, maladie) : c’est le moment d’alléger.</li>
+        <li>Pour un avis médical (bilan sanguin, tension, cardio avant une reprise intensive), ce tableau peut servir de base de discussion avec ton médecin.</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- ===================== CORPS ===================== -->
+  <section class="sc-section" id="corps" data-tabpanel role="tabpanel" hidden>
+    <p class="sc-lede" id="corps-resume">Depuis le <span data-draw="r-debut">—</span> : <b data-draw="r-dpoids">—</b> kg et <b data-draw="r-dgras">—</b> pt de masse grasse. <span class="sc-obj-todo">Pour atteindre <span data-draw="obj-gras15">—</span> %, il reste environ <b data-draw="r-reste15">—</b> kg de gras à perdre.</span><span class="sc-obj-done" hidden>Premier palier de masse grasse atteint.</span><span data-draw="r-switch"></span></p>
+
+    <div class="sc-grid2">
+      <details class="sc-card sc-saisie" id="saisie">
+        <summary class="sc-h">Ajouter une pesée</summary>
+        <p class="sc-sub">Les 4 chiffres de la balance, le matin à jeun. Une nouvelle saisie à la même date remplace l’ancienne.</p>
+        <form class="sc-form" id="form-pesee" novalidate>
+          <label class="sc-field">Date<input type="date" name="jour" min="2026-01-01" max="2035-12-31" required></label>
+          <label class="sc-field">Poids (kg)<input type="text" inputmode="decimal" name="poids" placeholder="78,9" autocomplete="off"></label>
+          <label class="sc-field">Masse grasse (%)<input type="text" inputmode="decimal" name="graisse" placeholder="20,0" autocomplete="off"></label>
+          <label class="sc-field">Muscle (%)<input type="text" inputmode="decimal" name="muscle" placeholder="32,4" autocomplete="off"></label>
+          <label class="sc-field">Métabolisme (kcal)<input type="text" inputmode="numeric" name="metabolisme" placeholder="1759" autocomplete="off"></label>
+          <button type="submit" class="sc-btn">Enregistrer</button>
+        </form>
+        <p class="sc-msg sc-ok" id="pesee-ok" hidden>Pesée enregistrée.</p>
+        <p class="sc-msg sc-err" id="pesee-bad" hidden>Vérifie les chiffres : poids entre 40 et 200 kg, pourcentages entre 3 et 70, métabolisme entre 800 et 4 000 kcal.</p>
+        <p class="sc-msg sc-err" id="pesee-fail" hidden>La pesée n’a pas été enregistrée.</p>
+      </details>
+      <details class="sc-card sc-saisie" id="saisie-mensurations">
+        <summary class="sc-h">Ajouter des mensurations</summary>
+        <p class="sc-sub">Une fois par semaine, mètre ruban, au même endroit. Le tour de taille au nombril est le meilleur indicateur de perte de gras.</p>
+        <form class="sc-form" id="form-mensu" novalidate>
+          <label class="sc-field">Date<input type="date" name="jour" min="2026-01-01" max="2035-12-31" required></label>
+          <label class="sc-field">Tour de taille (cm)<input type="text" inputmode="decimal" name="taille" placeholder="86" autocomplete="off"></label>
+          <label class="sc-field">Poitrine (cm)<input type="text" inputmode="decimal" name="poitrine" autocomplete="off"></label>
+          <label class="sc-field">Bras (cm)<input type="text" inputmode="decimal" name="bras" autocomplete="off"></label>
+          <label class="sc-field">Cuisse (cm)<input type="text" inputmode="decimal" name="cuisse" autocomplete="off"></label>
+          <button type="submit" class="sc-btn">Enregistrer</button>
+        </form>
+        <p class="sc-msg sc-ok" id="mensu-ok" hidden>Mensurations enregistrées.</p>
+        <p class="sc-msg sc-err" id="mensu-bad" hidden>Indique au moins une mesure, entre 15 et 200 cm.</p>
+        <p class="sc-msg sc-err" id="mensu-fail" hidden>Les mensurations n’ont pas été enregistrées.</p>
+      </details>
+    </div>
+
+    <div class="sc-tiles" id="corps-chiffres">
+      <div class="sc-card" id="tuile-poids">
+        <p class="sc-label">Poids</p>
+        <p class="sc-big"><span class="dash-skeleton" data-draw="t-poids">—</span> <span class="sc-unit">kg</span></p>
+        <p class="sc-delta"><span data-draw="t-dpoids">—</span> kg depuis le début</p>
+      </div>
+      <div class="sc-card" id="tuile-gras-kg">
+        <p class="sc-label">Gras (en kg)</p>
+        <p class="sc-big"><span class="dash-skeleton" data-draw="t-mg">—</span> <span class="sc-unit">kg</span></p>
+        <p class="sc-delta"><span data-draw="t-dmg">—</span> kg depuis le début</p>
+      </div>
+      <div class="sc-card" id="tuile-muscle">
+        <p class="sc-label">Masse musculaire</p>
+        <p class="sc-big"><span class="dash-skeleton" data-draw="t-muscle">—</span> <span class="sc-unit">%</span></p>
+        <p class="sc-delta"><span data-draw="t-dmuscle">—</span> pt depuis le début</p>
+      </div>
+      <div class="sc-card" id="tuile-taille">
+        <p class="sc-label">Tour de taille</p>
+        <p class="sc-big"><span class="dash-skeleton" data-draw="t-taille">—</span> <span class="sc-unit">cm</span></p>
+        <p class="sc-delta"><span data-draw="t-dtaille">—</span> cm depuis le début</p>
+      </div>
+      <div class="sc-card" id="tuile-cible">
+        <p class="sc-label">Poids cible à <span data-draw="obj-gras15">—</span> %</p>
+        <p class="sc-big"><span class="dash-skeleton" data-draw="t-cible15">—</span> <span class="sc-unit">kg</span></p>
+        <p class="sc-delta">À <span data-draw="obj-gras10">—</span> % : <span data-draw="t-cible10">—</span> kg</p>
+      </div>
+    </div>
+
+    <div id="graphique-poids">
+      <h2 class="sc-h">Poids</h2>
+      <p class="sc-sub">En kg. La moyenne sur 7 jours lisse les variations d’eau d’un jour à l’autre.</p>
+      <div class="sc-legend"><span><span class="sc-sw" data-sw="0"></span>Pesée</span><span><span class="sc-sw" data-sw="1"></span>Moyenne 7 jours</span><span><span class="sc-sw-ref"></span>Poids cible (premier palier)</span></div>
+      <div class="sc-chart dash-skeleton" data-draw="ch-poids"></div>
+    </div>
+
+    <div class="sc-grid2">
+      <div id="graphique-graisse">
+        <h2 class="sc-h">Masse grasse</h2>
+        <p class="sc-sub">En % du poids, avec les deux objectifs.</p>
+        <div class="sc-chart dash-skeleton" data-draw="ch-graisse"></div>
+      </div>
+      <div id="graphique-muscle">
+        <h2 class="sc-h">Masse musculaire</h2>
+        <p class="sc-sub">En % du poids. Elle doit rester stable ou monter pendant la sèche.</p>
+        <div class="sc-chart dash-skeleton" data-draw="ch-muscle"></div>
+      </div>
+    </div>
+
+    <div id="graphique-taille">
+      <h2 class="sc-h">Tour de taille</h2>
+      <p class="sc-sub">En cm, au nombril.</p>
+      <div class="sc-chart dash-skeleton" data-draw="ch-taille"></div>
+    </div>
+
+    <div id="historique">
+      <h2 class="sc-h">Historique des pesées</h2>
+      <div class="sc-tablewrap">
+        <table class="sc-table">
+          <thead><tr><th>Date</th><th>Poids (kg)</th><th>Moy. 7 j (kg)</th><th>Gras (%)</th><th>Gras (kg)</th><th>Muscle (%)</th><th>Métab. (kcal)</th></tr></thead>
+          <tbody data-draw="tbl-pesees"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <details class="sc-notes" id="notes-corps">
+      <summary>Comment lire ces chiffres</summary>
+      <ul>
+        <li>Les balances à impédance varient beaucoup avec l’hydratation : un écart de 1 kg ou de 2 à 3 points de masse grasse d’un jour à l’autre est fréquent. Seule la tendance sur une à deux semaines compte.</li>
+        <li>Pèse-toi le matin, à jeun, après être passé aux toilettes, toujours dans les mêmes conditions.</li>
+        <li>Le poids cible suppose que la masse maigre (poids moins gras) reste celle de la dernière pesée.</li>
+        <li>Le métabolisme affiché est la dépense au repos complet, pas la dépense totale de la journée.</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- ===================== SOMMEIL & RÉCUPÉRATION ===================== -->
+  <section class="sc-section" id="sommeil" data-tabpanel role="tabpanel" hidden>
+    <details class="sc-card sc-saisie" id="saisie-oura">
+      <summary class="sc-h">Ajouter une nuit (Oura)</summary>
+      <p class="sc-sub">Les chiffres de l’application Oura au réveil. Tous les champs sont facultatifs sauf la date. Sommeil en heures : « 7,5 » ou « 7h30 ».</p>
+      <form class="sc-form" id="form-oura" novalidate>
+        <label class="sc-field">Date (réveil)<input type="date" name="jour" min="2026-01-01" max="2035-12-31" required></label>
+        <label class="sc-field">Sommeil (h)<input type="text" name="sommeil_h" placeholder="7h30" autocomplete="off"></label>
+        <label class="sc-field">Score sommeil<input type="text" inputmode="numeric" name="score_sommeil" placeholder="82" autocomplete="off"></label>
+        <label class="sc-field">Readiness<input type="text" inputmode="numeric" name="readiness" placeholder="78" autocomplete="off"></label>
+        <label class="sc-field">HRV (ms)<input type="text" inputmode="numeric" name="hrv" placeholder="55" autocomplete="off"></label>
+        <label class="sc-field">FC au repos (bpm)<input type="text" inputmode="numeric" name="fc_repos" placeholder="52" autocomplete="off"></label>
+        <label class="sc-field">Pas (la veille)<input type="text" inputmode="numeric" name="pas" placeholder="9500" autocomplete="off"></label>
+        <label class="sc-field">Kcal totales (la veille)<input type="text" inputmode="numeric" name="kcal_totales" placeholder="2750" autocomplete="off"></label>
+        <label class="sc-field">Kcal actives (la veille)<input type="text" inputmode="numeric" name="kcal_actives" placeholder="650" autocomplete="off"></label>
+        <label class="sc-field">Écart de température (°C)<input type="text" inputmode="decimal" name="temp_ecart" placeholder="-0,2" autocomplete="off"></label>
+        <button type="submit" class="sc-btn">Enregistrer</button>
+      </form>
+      <p class="sc-msg sc-ok" id="oura-ok" hidden>Nuit enregistrée.</p>
+      <p class="sc-msg sc-err" id="oura-bad" hidden>Vérifie les chiffres : au moins un champ rempli, sommeil entre 0 et 14 h, scores entre 0 et 100, HRV entre 5 et 250 ms, FC entre 30 et 120 bpm.</p>
+      <p class="sc-msg sc-err" id="oura-fail" hidden>La nuit n’a pas été enregistrée.</p>
+    </details>
+
+    <div class="sc-tiles" id="oura-chiffres">
+      <div class="sc-card" id="oura-t-sommeil">
+        <p class="sc-label">Dernière nuit · <span data-draw="o-date">—</span></p>
+        <p class="sc-big"><span class="dash-skeleton" data-draw="o-sommeil">—</span> <span class="sc-unit">h</span></p>
+        <p class="sc-delta">score <span data-draw="o-score">—</span></p>
+      </div>
+      <div class="sc-card" id="oura-t-readiness">
+        <p class="sc-label">Readiness</p>
+        <p class="sc-big"><span class="dash-skeleton" data-draw="o-readiness">—</span></p>
+        <p class="sc-delta">sur 100</p>
+      </div>
+      <div class="sc-card" id="oura-t-hrv">
+        <p class="sc-label">HRV</p>
+        <p class="sc-big"><span class="dash-skeleton" data-draw="o-hrv">—</span> <span class="sc-unit">ms</span></p>
+        <p class="sc-delta">FC au repos : <span data-draw="o-fc">—</span> bpm</p>
+      </div>
+      <div class="sc-card" id="oura-t-pas">
+        <p class="sc-label">Pas</p>
+        <p class="sc-big"><span class="dash-skeleton" data-draw="o-pas">—</span></p>
+        <p class="sc-delta">objectif <span data-draw="obj-pas">—</span></p>
+      </div>
+    </div>
+
+    <div class="sc-grid2">
+      <div id="graphique-sommeil">
+        <h2 class="sc-h">Durée de sommeil</h2>
+        <p class="sc-sub">En heures, avec l’objectif de <span data-draw="obj-sommeil">—</span> h.</p>
+        <div class="sc-chart dash-skeleton" data-draw="ch-sommeil"></div>
+      </div>
+      <div id="graphique-scores">
+        <h2 class="sc-h">Scores Oura</h2>
+        <div class="sc-legend"><span><span class="sc-sw" data-sw="0"></span>Score sommeil</span><span><span class="sc-sw" data-sw="1"></span>Readiness</span></div>
+        <div class="sc-chart dash-skeleton" data-draw="ch-scores"></div>
+      </div>
+      <div id="graphique-hrv">
+        <h2 class="sc-h">HRV</h2>
+        <p class="sc-sub">Variabilité cardiaque nocturne, en ms. Plus haut = mieux récupéré.</p>
+        <div class="sc-chart dash-skeleton" data-draw="ch-hrv"></div>
+      </div>
+      <div id="graphique-fc">
+        <h2 class="sc-h">FC au repos</h2>
+        <p class="sc-sub">En bpm. Plus bas = meilleure forme cardio et meilleure récupération.</p>
+        <div class="sc-chart dash-skeleton" data-draw="ch-fc"></div>
+      </div>
+    </div>
+
+    <div id="graphique-pas">
+      <h2 class="sc-h">Pas par jour</h2>
+      <p class="sc-sub">Avec l’objectif de <span data-draw="obj-pas">—</span> pas.</p>
+      <div class="sc-chart dash-skeleton" data-draw="ch-pas"></div>
+    </div>
+
+    <div id="historique-oura">
+      <h2 class="sc-h">Dernières nuits</h2>
+      <div class="sc-tablewrap">
+        <table class="sc-table">
+          <thead><tr><th>Date</th><th>Sommeil (h)</th><th>Score</th><th>Readiness</th><th>HRV (ms)</th><th>FC repos</th><th>Pas</th><th>Kcal totales</th><th>Temp. (°C)</th></tr></thead>
+          <tbody data-draw="tbl-oura"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SÉANCES ===================== -->
+  <section class="sc-section" id="seances" data-tabpanel role="tabpanel" hidden>
+    <details class="sc-card sc-saisie" id="saisie-seance">
+      <summary class="sc-h">Ajouter ou planifier une séance</summary>
+      <p class="sc-sub">Une date future est enregistrée comme séance planifiée. Durée vide : ta durée habituelle (pecs et cardio 1 h, dos et épaules 45 min, abdos et biceps 30 min). Kcal vides : estimées d’après le type, la durée et ton poids.</p>
+      <div class="sc-dictee">
+        <input type="text" class="sc-dictee-input" id="dictee-seance-texte" placeholder="« demain 18 h pecs et biceps »" autocomplete="off" enterkeyhint="done" aria-label="Phrase à dicter ou à écrire pour la séance">
+        <button type="button" class="sc-btn-sm sc-micro" id="dictee-seance-micro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Dicter</button>
+        <button type="button" class="sc-btn-sm" id="dictee-seance-remplir">Remplir</button>
+      </div>
+      <p class="sc-msg" id="dictee-seance-ecoute" hidden>Je t’écoute…</p>
+      <p class="sc-msg sc-sub" id="dictee-seance-indispo" hidden>La dictée directe n’est pas disponible ici. Touche le champ ci-dessus, puis le micro du clavier de l’iPhone, et termine par « Remplir ».</p>
+      <p class="sc-dictee-info" data-draw="dictee-seance-info"></p>
+      <form class="sc-form" id="form-seance" novalidate>
+        <label class="sc-field">Date<input type="date" name="jour" min="2026-01-01" max="2035-12-31" required></label>
+        <label class="sc-field">Heure<input type="time" name="heure"></label>
+        <label class="sc-field">Type<select class="dash-select" name="type">
+          <option>Pecs</option><option>Dos</option><option>Épaules</option><option>Abdos</option><option>Biceps</option><option>Cardio / jambes</option><option>Course</option><option>Surf</option><option>Marche</option><option>Vélo</option><option>Mobilité</option><option>Autre</option>
+        </select></label>
+        <label class="sc-field">Durée (min)<input type="text" inputmode="numeric" name="duree_min" placeholder="60" autocomplete="off"></label>
+        <label class="sc-field">Intensité ressentie (1-10)<input type="text" inputmode="numeric" name="rpe" placeholder="7" autocomplete="off"></label>
+        <label class="sc-field">Distance (km)<input type="text" inputmode="decimal" name="distance_km" placeholder="course" autocomplete="off"></label>
+        <label class="sc-field">Kcal (facultatif)<input type="text" inputmode="numeric" name="kcal" autocomplete="off"></label>
+        <label class="sc-field">Statut<select class="dash-select" name="statut"><option value="faite">Faite</option><option value="planifiee">Planifiée</option></select></label>
+        <label class="sc-field sc-wide">Notes<input type="text" name="notes" maxlength="200" placeholder="ex. DC 102,5 kg 5×5" autocomplete="off"></label>
+        <button type="submit" class="sc-btn">Enregistrer</button>
+      </form>
+      <p class="sc-msg sc-ok" id="seance-ok" hidden>Séance enregistrée.</p>
+      <p class="sc-msg sc-err" id="seance-bad" hidden>Vérifie la saisie : durée entre 5 et 600 min, intensité entre 1 et 10, distance entre 0 et 100 km, kcal entre 0 et 3 000.</p>
+      <p class="sc-msg sc-err" id="seance-fail" hidden>La séance n’a pas été enregistrée.</p>
+    </details>
+
+    <div class="sc-card" id="calendrier">
+      <div class="sc-calnav">
+        <span class="sc-month" data-draw="cal-mois">—</span>
+        <div class="sc-calnav-btns">
+          <button type="button" class="sc-btn-sm" data-cal="-1" aria-label="Mois précédent">‹</button>
+          <button type="button" class="sc-btn-sm" data-cal="0">Aujourd’hui</button>
+          <button type="button" class="sc-btn-sm" data-cal="1" aria-label="Mois suivant">›</button>
+        </div>
+      </div>
+      <div class="sc-cal-head"><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span></div>
+      <div class="sc-cal" data-draw="cal"></div>
+      <p class="sc-sub" style="margin-top:var(--cds-gap-sm)">Touche un jour pour y préparer une séance dans le formulaire. Trait plein : faite. Pointillés : planifiée.</p>
+    </div>
+
+    <div id="a-venir">
+      <h2 class="sc-h">Séances planifiées</h2>
+      <ul class="sc-list" data-draw="a-venir"></ul>
+      <p class="sc-msg sc-err" id="seance-maj-fail" hidden>La modification n’a pas été enregistrée.</p>
+    </div>
+
+    <div id="seances-par-mois">
+      <h2 class="sc-h">Séances par mois</h2>
+      <p class="sc-sub">Une séance = un groupe musculaire travaillé. Deux groupes le même jour comptent pour deux. Les abdos sont suivis à part depuis septembre.</p>
+      <div class="sc-legend"><span><span class="sc-sw" data-sw="0"></span>Pecs</span><span><span class="sc-sw" data-sw="1"></span>Dos</span><span><span class="sc-sw" data-sw="2"></span>Épaules</span><span><span class="sc-sw" data-sw="3"></span>Abdos</span><span><span class="sc-sw" data-sw="4"></span>Cardio / jambes</span><span><span class="sc-sw" data-sw="5"></span>Biceps</span><span><span class="sc-sw" data-sw="6"></span>Autres</span><span><span class="sc-sw sc-sw-muted"></span>Sans détail</span></div>
+      <div class="sc-chart dash-skeleton" data-draw="ch-mois"></div>
+      <div class="sc-tablewrap">
+        <table class="sc-table">
+          <thead><tr><th>Mois</th><th>Total</th><th>Jours</th><th>Pecs</th><th>Dos</th><th>Épaules</th><th>Abdos</th><th>Cardio / jambes</th><th>Biceps</th><th>Autres</th></tr></thead>
+          <tbody data-draw="tbl-mois"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="historique-seances">
+      <h2 class="sc-h">Séances faites</h2>
+      <div class="sc-tablewrap">
+        <table class="sc-table">
+          <thead><tr><th>Date</th><th class="sc-txt">Type</th><th>Durée (min)</th><th>Intensité</th><th>Distance (km)</th><th>Kcal</th><th class="sc-txt">Notes</th></tr></thead>
+          <tbody data-draw="tbl-seances"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== ALIMENTATION ===================== -->
+  <section class="sc-section" id="alimentation" data-tabpanel role="tabpanel" hidden>
+    <div class="sc-card" id="saisie-repas">
+      <h2 class="sc-h">Ajouter un repas</h2>
+      <p class="sc-sub">Un ajout à chaque fois que tu manges : ils s’additionnent sur la journée.</p>
+      <div class="sc-dictee">
+        <input type="text" class="sc-dictee-input" id="dictee-repas-texte" placeholder="« déjeuner poulet riz 650 kcal 45 g de protéines »" autocomplete="off" enterkeyhint="done" aria-label="Phrase à dicter ou à écrire pour le repas">
+        <button type="button" class="sc-btn-sm sc-micro" id="dictee-repas-micro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Dicter</button>
+        <button type="button" class="sc-btn-sm" id="dictee-repas-remplir">Remplir</button>
+      </div>
+      <p class="sc-msg" id="dictee-repas-ecoute" hidden>Je t’écoute…</p>
+      <p class="sc-msg sc-sub" id="dictee-repas-indispo" hidden>La dictée directe n’est pas disponible ici. Touche le champ ci-dessus, puis le micro du clavier de l’iPhone, et termine par « Remplir ».</p>
+      <p class="sc-dictee-info" data-draw="dictee-repas-info"></p>
+      <form class="sc-form" id="form-repas" novalidate>
+        <label class="sc-field">Date<input type="date" name="jour" min="2026-01-01" max="2035-12-31" required></label>
+        <label class="sc-field">Moment<select class="dash-select" name="moment"><option>Petit-déjeuner</option><option>Déjeuner</option><option>Snack</option><option>Dîner</option><option>Boisson</option></select></label>
+        <label class="sc-field">Kcal<input type="text" inputmode="numeric" name="kcal" placeholder="585" autocomplete="off"></label>
+        <label class="sc-field">Protéines (g)<input type="text" inputmode="decimal" name="proteines" placeholder="42,5" autocomplete="off"></label>
+        <label class="sc-field">Alcool (verres)<input type="text" inputmode="decimal" name="alcool" placeholder="0" autocomplete="off"></label>
+        <label class="sc-field">Description<input type="text" name="nom" maxlength="60" placeholder="facultatif" autocomplete="off"></label>
+        <button type="submit" class="sc-btn">Ajouter</button>
+      </form>
+      <p class="sc-msg sc-ok" id="repas-ok" hidden>Repas ajouté.</p>
+      <p class="sc-msg sc-err" id="repas-bad" hidden>Indique les kcal (entre 0 et 5 000). Protéines entre 0 et 300 g, alcool entre 0 et 20 verres.</p>
+      <p class="sc-msg sc-err" id="repas-fail" hidden>Le repas n’a pas été enregistré.</p>
+    </div>
+
+    <div class="sc-card" id="aujourdhui">
+      <h2 class="sc-h">Aujourd’hui</h2>
+      <div class="sc-progress">
+        <div class="sc-prog-row"><span>Kcal</span><span><b data-draw="aj-kcal">—</b> / <span data-draw="obj-kcal_cible">—</span></span></div>
+        <div class="sc-bar" data-draw="aj-bar-kcal"></div>
+        <p class="sc-delta">Reste <span data-draw="aj-reste-kcal">—</span> kcal</p>
+      </div>
+      <div class="sc-progress">
+        <div class="sc-prog-row"><span>Protéines</span><span><b data-draw="aj-prot">—</b> / <span data-draw="obj-proteines">—</span> g</span></div>
+        <div class="sc-bar" data-draw="aj-bar-prot"></div>
+        <p class="sc-delta">Reste <span data-draw="aj-reste-prot">—</span> g</p>
+      </div>
+      <p class="sc-delta">Dépense estimée sur la journée : <span data-draw="aj-depense">—</span> kcal. Bilan provisoire : <span data-draw="aj-bilan">—</span> kcal.</p>
+      <h3 class="sc-h3">Repas des 7 derniers jours</h3>
+      <ul class="sc-list" data-draw="repas-liste"></ul>
+      <p class="sc-msg sc-err" id="repas-suppr-fail" hidden>La suppression n’a pas été enregistrée.</p>
+    </div>
+
+    <details class="sc-card sc-saisie" id="saisie-journal">
+      <summary class="sc-h">Corriger la dépense d’une journée</summary>
+      <p class="sc-sub">Facultatif. Sans saisie, la dépense vient de l’Oura, ou d’une estimation tant que l’Oura n’est pas relié.</p>
+      <form class="sc-form" id="form-journal" novalidate>
+        <label class="sc-field">Date<input type="date" name="jour" min="2026-01-01" max="2035-12-31" required></label>
+        <label class="sc-field">Kcal dépensées<input type="text" inputmode="numeric" name="kcal_depensees" autocomplete="off"></label>
+        <button type="submit" class="sc-btn">Enregistrer</button>
+      </form>
+      <p class="sc-msg sc-ok" id="journal-ok" hidden>Dépense enregistrée.</p>
+      <p class="sc-msg sc-err" id="journal-bad" hidden>Indique une dépense entre 1 000 et 8 000 kcal.</p>
+      <p class="sc-msg sc-err" id="journal-fail" hidden>La dépense n’a pas été enregistrée.</p>
+    </details>
+
+    <div id="graphique-bilan">
+      <h2 class="sc-h">Bilan calorique par jour</h2>
+      <p class="sc-sub">Mangé moins dépensé, en kcal, sur 30 jours. Sous zéro : déficit. La ligne pointillée marque la cible.</p>
+      <div class="sc-chart dash-skeleton" data-draw="ch-bilan"></div>
+    </div>
+
+    <div class="sc-grid2">
+      <div id="graphique-kcal">
+        <h2 class="sc-h">Mangé et dépensé</h2>
+        <div class="sc-legend"><span><span class="sc-sw" data-sw="0"></span>Mangé</span><span><span class="sc-sw" data-sw="1"></span>Dépensé</span></div>
+        <div class="sc-chart dash-skeleton" data-draw="ch-kcal"></div>
+      </div>
+      <div id="graphique-proteines">
+        <h2 class="sc-h">Protéines</h2>
+        <p class="sc-sub">En g par jour, avec l’objectif de <span data-draw="obj-proteines">—</span> g.</p>
+        <div class="sc-chart dash-skeleton" data-draw="ch-proteines"></div>
+      </div>
+    </div>
+
+    <div id="historique-jours">
+      <h2 class="sc-h">Derniers jours</h2>
+      <div class="sc-tablewrap">
+        <table class="sc-table">
+          <thead><tr><th>Date</th><th>Mangé</th><th>Dépensé</th><th class="sc-txt">Source</th><th>Bilan</th><th>Protéines (g)</th><th>Alcool</th><th>Séances</th></tr></thead>
+          <tbody data-draw="tbl-jours"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <details class="sc-notes" id="notes-alim">
+      <summary>Comment la dépense est calculée</summary>
+      <ul>
+        <li>Si tu saisis toi-même les kcal dépensées, c’est ce chiffre qui compte.</li>
+        <li>Sinon, les kcal totales de l’Oura pour ce jour.</li>
+        <li>Sinon, une estimation : métabolisme de la dernière pesée × <span data-draw="obj-facteur_activite">—</span> (vie quotidienne), plus les kcal des séances faites ce jour-là.</li>
+        <li>Les montres et les applis se trompent souvent de 10 à 20 %. Compare le gras théorique de la synthèse avec la balance au bout de 2 à 3 semaines pour calibrer.</li>
+      </ul>
+    </details>
+  </section>
+</div>
+
+<!-- ===================== RÉGLAGES / SYNCHRONISATION ===================== -->
+<dialog id="reglages" class="sc-dialog" aria-labelledby="reg-titre">
+  <div class="sc-dlg-tete">
+    <h2 class="sc-h" id="reg-titre">Synchronisation</h2>
+    <form method="dialog"><button class="sc-btn-sm">Fermer</button></form>
+  </div>
+  <p class="sc-sub" id="reg-etat">—</p>
+
+  <h3 class="sc-h3">Relier ce téléphone à tes données</h3>
+  <p class="sc-sub">Tes chiffres sont enregistrés dans ton dépôt privé GitHub « Health-data ». L’app a besoin d’une clé d’accès limitée à ce seul dépôt. Elle reste uniquement sur ce téléphone.</p>
+  <ol class="sc-etapes">
+    <li>Ouvre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">la page de création de clé sur GitHub</a>.</li>
+    <li>Nom : « App santé ». Expiration : la plus longue proposée.</li>
+    <li>Repository access : « Only select repositories », puis « Health-data ».</li>
+    <li>Permissions, Repositories : « Contents », réglé sur « Read and write ».</li>
+    <li>« Generate token », copie la clé et colle-la ci-dessous.</li>
+  </ol>
+  <label class="sc-field">Clé d’accès GitHub<input type="password" id="reg-token" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…"></label>
+  <button type="button" class="sc-btn" id="reg-enregistrer">Connecter</button>
+  <p class="sc-msg" id="reg-msg" hidden></p>
+
+  <div class="sc-dlg-actions">
+    <button type="button" class="sc-btn-sm" id="reg-synchro">Synchroniser maintenant</button>
+    <button type="button" class="sc-btn-sm" id="reg-export">Exporter une sauvegarde</button>
+    <button type="button" class="sc-btn-sm" id="reg-oublier">Retirer la clé de ce téléphone</button>
+  </div>
+</dialog>
+
+<script src="js/d3.min.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+<script src="js/forms.js"></script>
+<script src="js/dictee.js"></script>
+<script>window.sante.demarrer();</script>
+</body>
+</html>

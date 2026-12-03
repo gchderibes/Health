@@ -164,3 +164,9 @@ body{background:transparent;}
 .sc-anneau-obj{white-space:pre-line;line-height:1.35;}
 .sc-criteres td:nth-child(2),.sc-criteres th:nth-child(2){text-align:right;}
 .sc-criteres td.sc-txt{white-space:normal;}
+/* Onglet Santé : bulles plates et transparentes (sans relief) */
+.sc-rond-note{background:hsla(var(--teinte),75%,50%,.10);border:1px solid hsla(var(--teinte),85%,65%,.35);box-shadow:none;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);}
+.sc-rond-note::before{display:none;}
+.sc-rond-note .sc-rond-valeur{color:hsl(var(--teinte) 85% 78%);}
+.sc-rond-note.sc-rond-vide{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.15);}

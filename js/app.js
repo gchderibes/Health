@@ -1,5 +1,5 @@
 /* ---------- Objectifs (repères fixés) ---------- */
-window.OBJ = {gras15: 15, gras10: 10, kcal_cible: 2350, deficit: 500, proteines: 160, pas: 10000, sommeil: 7.5, facteur_activite: 1.4, kcal_par_kg: 7700};
+window.OBJ = {gras15: 15, gras10: 10, kcal_cible: 2350, deficit: 500, proteines: 160, pas: 10000, sommeil: 7.5, facteur_activite: 1.4, kcal_par_kg: 7700, muscle: 35};
 
 /* ---------- Outils ---------- */
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -92,7 +92,8 @@ dash.calc('oura_j', {
   description: 'Sommeil, scores, HRV, FC au repos, pas et dépense, par date de réveil.',
   fn: (oura) => oura
     .map((r) => ({date: String(r.date || r.id), sommeil_h: scN(r.sommeil_h), score_sommeil: scN(r.score_sommeil), readiness: scN(r.readiness),
-      hrv: scN(r.hrv), fc_repos: scN(r.fc_repos), pas: scN(r.pas), kcal_totales: scN(r.kcal_totales), kcal_actives: scN(r.kcal_actives), temp_ecart: scN(r.temp_ecart)}))
+      hrv: scN(r.hrv), fc_repos: scN(r.fc_repos), pas: scN(r.pas), kcal_totales: scN(r.kcal_totales), kcal_actives: scN(r.kcal_actives), temp_ecart: scN(r.temp_ecart),
+      score_activite: scN(r.score_activite)}))
     .filter((r) => scISO.test(r.date))
     .sort((a, b) => (a.date < b.date ? -1 : 1))
 });
@@ -251,7 +252,8 @@ dash.calc('semaines', {
     const today = scToday(), cur = scLundi(today), W = {};
     const get = (d) => { const k = scLundi(d); return W[k] || (W[k] = {semaine: k, b: [], p: [], pm: [], s: [], h: [], f: [], a: [], n: [], faites: 0, prevues: 0}); };
     get(today);
-    (jours || []).forEach((j) => { const w = get(j.date); if (j.bilan != null) w.b.push(j.bilan); if (j.proteines != null) w.p.push(j.proteines); if (j.alcool != null) w.a.push(j.alcool); });
+    // Bilan et protéines : jour en cours exclu (journée incomplète)
+    (jours || []).forEach((j) => { const w = get(j.date); if (j.bilan != null && j.date < today) w.b.push(j.bilan); if (j.proteines != null && j.date < today) w.p.push(j.proteines); if (j.alcool != null) w.a.push(j.alcool); });
     (mesures || []).forEach((m) => get(m.date).pm.push(m.poids));
     (oura_j || []).forEach((o) => { const w = get(o.date); if (o.sommeil_h != null) w.s.push(o.sommeil_h); if (o.hrv != null) w.h.push(o.hrv); if (o.fc_repos != null) w.f.push(o.fc_repos); if (o.pas != null) w.n.push(o.pas); });
     (seances_c || []).forEach((s) => { if (s.statut === 'annulee') return; const w = get(s.date); w.prevues++; if (s.statut === 'faite') w.faites++; });
@@ -346,7 +348,7 @@ scText('o-score', 'oura_dernier', 'score_sommeil', f0);
 scText('o-readiness', 'oura_dernier', 'readiness', f0);
 scText('o-hrv', 'oura_dernier', 'hrv', f0);
 scText('o-fc', 'oura_dernier', 'fc_repos', f0);
-scText('o-pas', 'oura_dernier', 'pas', f0);
+scText('o-pas', 'pas_dernier', 'pas', f0);
 // Alimentation
 scText('a-date', 'jour_dernier', 'date', scDate);
 scText('a-mangees', 'jour_dernier', 'kcal_mangees', f0);
@@ -596,8 +598,6 @@ scChart('ch-hrv', 'oura_j', (el, rows) => scLine(el, last(rows, 60), {aria: 'Cou
   series: [{key: 'hrv', label: 'HRV', color: C(2), unit: 'ms', dec: 0}]}));
 scChart('ch-fc', 'oura_j', (el, rows) => scLine(el, last(rows, 60), {aria: 'Courbe de la fréquence cardiaque au repos', minPad: 2,
   series: [{key: 'fc_repos', label: 'FC au repos', color: C(3), unit: 'bpm', dec: 0}]}));
-scChart('ch-pas', 'oura_j', (el, rows) => scLine(el, last(rows, 60), {aria: 'Courbe des pas par jour', minPad: 500,
-  series: [{key: 'pas', label: 'Pas', color: C(0), dec: 0}], refs: [{v: OBJ.pas, label: scFmt(OBJ.pas, 0)}]}));
 scChart('ch-bilan', 'jours', (el, rows) => scBars(el, last(rows.filter((r) => r.bilan != null), 30), {key: 'bilan', aria: 'Barres du bilan calorique par jour',
   refs: [{v: -OBJ.deficit, label: 'Cible −' + scFmt(OBJ.deficit, 0)}],
   lines: (r) => [scDateJ(r.date), 'Bilan : ' + scSigned(r.bilan, 0) + ' kcal', 'Mangé : ' + scFmt(r.kcal_mangees, 0), 'Dépensé : ' + scFmt(r.kcal_depensees, 0) + ' (' + r.depense_source + ')']}));
@@ -803,6 +803,8 @@ function scOuvre(id, lien) {
   const panels = document.querySelectorAll('[data-tabpanel]');
   if (![...panels].some((p) => p.id === id)) id = 'synthese';
   scTabCourant = id;
+  const nomOnglet = {synthese: 'Synthèse', corps: 'Corps', sommeil: 'Santé', seances: 'Séances', alimentation: 'Repas'}[id];
+  document.querySelectorAll('.sc-title').forEach((t) => { t.textContent = nomOnglet || 'Health'; });
   panels.forEach((p) => { p.hidden = p.id !== id; });
   document.querySelectorAll('.sc-tab').forEach((b) => { b.setAttribute('aria-selected', b.dataset.tab === id ? 'true' : 'false'); });
   if (lien) dash.setLink(id);

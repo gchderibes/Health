@@ -6,7 +6,7 @@
 /* ---------- Réglages du score de la semaine ---------- */
 // Fenêtre : les 7 derniers jours complets (J-7 à J-1).
 window.SCORE = {
-  poids: {gras: 0.4, seances: 0.3, deficit: 0.3},
+  poids: {gras: 0.35, seances: 0.25, deficit: 0.25, proteines: 0.15},
   gras_kg_semaine: 0.4,   // perte de gras visée par semaine (kg) → 10/10
   seances_semaine: 5,     // séances faites visées sur 7 jours → 10/10
   deficit_jour: OBJ.deficit // déficit visé par jour saisi → 10/10
@@ -19,7 +19,7 @@ const borne = (v, a, b) => Math.max(a, Math.min(b, v));
 dash.calc('score_semaine', {
   inputs: ['mesures', 'seances_c', 'jours'],
   title: 'Score de la semaine',
-  description: 'Sur les 7 derniers jours complets : perte de gras (moyenne 7 j), séances faites, déficit calorique cumulé. Pondération 40 / 30 / 30.',
+  description: 'Sur les 7 derniers jours complets : perte de gras (moyenne 7 j), séances faites, déficit calorique cumulé, protéines. Pondération 35 / 25 / 25 / 15.',
   fn: (mesures, seances_c, jours) => {
     const today = scToday(), fin = scAdd(today, -1), debut = scAdd(today, -7);
     const dans = (d) => d >= debut && d <= fin;
@@ -47,6 +47,12 @@ dash.calc('score_semaine', {
       const def = -j.reduce((s, x) => s + x.bilan, 0);
       comp.deficit = {valeur: Math.round(def), jours: j.length, cible: SCORE.deficit_jour * j.length,
         score: borne(def / (SCORE.deficit_jour * j.length), 0, 1) * 10};
+    }
+    // Protéines : moyenne par jour saisi, rapportée à l'objectif
+    const jp = (jours || []).filter((x) => x.proteines != null && dans(x.date));
+    if (jp.length) {
+      const moyP = jp.reduce((s, x) => s + x.proteines, 0) / jp.length;
+      comp.proteines = {valeur: Math.round(moyP), jours: jp.length, score: borne(moyP / OBJ.proteines, 0, 1) * 10};
     }
     let somme = 0, poids = 0;
     Object.keys(SCORE.poids).forEach((k) => { if (comp[k]) { somme += comp[k].score * SCORE.poids[k]; poids += SCORE.poids[k]; } });
@@ -160,7 +166,7 @@ function arcD(cx, cy, r, a0, a1) {
   const grand = Math.abs(a1 - a0) > Math.PI ? 1 : 0, sens = a1 > a0 ? 1 : 0;
   return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${grand} ${sens} ${x1.toFixed(2)} ${y1.toFixed(2)}`;
 }
-const COUL = {objectif: '#ffffff', depart: 'rgba(255,255,255,.45)', moyenne: '#ff9f43', jour: '#4ea8ff'};
+const COUL = {objectif: 'rgba(255,255,255,.22)', depart: '#ffffff', moyenne: '#ff9f43', jour: '#4ea8ff'};
 
 /* ---------- Grande jauge en arc ---------- */
 // o : {p (0..1), marque (0..1, point bleu facultatif), gauche, droite, ticks:[0..1], icone, titre, valeur, unite, mot, sous}
@@ -189,27 +195,27 @@ function scJaugeArc(el, o) {
 }
 
 /* ---------- Rond à anneau (indicateurs Corps) ---------- */
-// Anneau de 270° : le départ (gris) à 15 % de l'anneau, l'objectif (blanc) au bout.
-// Orange : de départ à la moyenne 7 j. Bleu : valeur du jour.
+// Atteinte de l'objectif en % : 0 % à midi, sens horaire, 100 % = tour complet.
+// Anneau gris = objectif (tour complet), repère blanc à midi = départ,
+// orange = moyenne 7 j, bleu (anneau extérieur) = valeur du jour.
+window.scAtteinte = (v, depart, objectif) => (v == null || depart == null || objectif == null || objectif === depart) ? null
+  : borne((depart - v) / (depart - objectif), 0, 1);
 function scRondAnneau(el, o) {
   el.replaceChildren();
-  const S = 120, c = 60, r = 50;
-  const a0 = Math.PI * 0.75, a1 = Math.PI * 2.25;
-  const ang = (p) => a0 + (a1 - a0) * borne(p, 0, 1);
-  const P0 = 0.15;
-  const pos = (v) => (v == null || o.depart == null || o.objectif == null || o.objectif === o.depart) ? null
-    : P0 + (1 - P0) * (v - o.depart) / (o.objectif - o.depart);
+  const S = 120, c = 60, rIn = 45, rOut = 55;
   const svg = svgEl('svg', {viewBox: `0 0 ${S} ${S}`, class: 'sc-anneau-svg', 'aria-hidden': 'true'});
-  svg.append(svgEl('path', {d: arcD(c, c, r, a0, a1), fill: 'none', stroke: 'rgba(255,255,255,.14)', 'stroke-width': 7, 'stroke-linecap': 'round'}));
-  const pm = pos(o.moyenne);
-  if (pm != null && Math.abs(pm - P0) > 0.005) {
-    const [d0, d1] = pm > P0 ? [P0, pm] : [pm, P0];
-    svg.append(svgEl('path', {d: arcD(c, c, r, ang(d0), ang(d1)), fill: 'none', stroke: COUL.moyenne, 'stroke-width': 7, 'stroke-linecap': 'round'}));
-  }
-  const tick = (p, coul) => { const [x0, y0] = pt(c, c, r - 7, ang(p)), [x1, y1] = pt(c, c, r + 7, ang(p)); svg.append(svgEl('line', {x1: x0, y1: y0, x2: x1, y2: y1, stroke: coul, 'stroke-width': 2.5, 'stroke-linecap': 'round'})); };
-  if (o.depart != null && o.objectif != null) { tick(P0, COUL.depart); tick(1, COUL.objectif); }
-  const pj = pos(o.jour);
-  if (pj != null) { const [x, y] = pt(c, c, r, ang(pj)); svg.append(svgEl('circle', {cx: x, cy: y, r: 5.5, fill: COUL.jour, stroke: '#0e0f10', 'stroke-width': 1.5})); }
+  const cercle = (r, coul, ep, p) => {
+    const C = 2 * Math.PI * r;
+    const a = {cx: c, cy: c, r, fill: 'none', stroke: coul, 'stroke-width': ep, transform: `rotate(-90 ${c} ${c})`};
+    if (p != null) { if (p <= 0.002) return; Object.assign(a, {'stroke-dasharray': `${(p * C).toFixed(2)} ${C.toFixed(2)}`, 'stroke-linecap': p >= 0.999 ? 'butt' : 'round'}); }
+    svg.append(svgEl('circle', a));
+  };
+  cercle(rIn, COUL.objectif, 7, null);              // objectif : anneau complet gris
+  cercle(rOut, 'rgba(255,255,255,.06)', 4, null);    // piste de l'anneau du jour
+  cercle(rIn, COUL.moyenne, 7, o.pMoyenne);          // moyenne 7 j
+  cercle(rOut, COUL.jour, 4, o.pJour);               // jour
+  // Départ : repère blanc à midi, à travers les deux anneaux
+  if (o.pMoyenne !== undefined) svg.append(svgEl('line', {x1: c, y1: c - rIn + 5, x2: c, y2: c - rOut - 3, stroke: COUL.depart, 'stroke-width': 2.5, 'stroke-linecap': 'round'}));
   const centre = document.createElement('div'); centre.className = 'sc-anneau-centre';
   const v = document.createElement('p'); v.className = 'sc-anneau-valeur'; v.textContent = o.valeur;
   if (o.unite) { const u = document.createElement('span'); u.className = 'sc-anneau-unite'; u.textContent = ' ' + o.unite; v.append(u); }
@@ -256,11 +262,10 @@ function scDessinScore(el) {
 }
 dash.draw('rond-score', scDessinScore);
 dash.draw('rond-score-corps', scDessinScore);
-dash.draw('rond-deficit', (el) => {
+dash.draw('rond-bilan', (el) => {
   const s = scSyn();
-  const v = s ? s.deficit : null;
-  scRondSimple(el, {icone: ICO.flamme, valeur: v == null ? '—' : (v >= 0 ? scFmt(v, 0) : '+' + scFmt(-v, 0))});
-  document.querySelectorAll('#lbl-deficit').forEach((l) => { l.textContent = v != null && v < 0 ? 'Excédent 7 j (kcal)' : 'Déficit 7 j (kcal)'; });
+  const v = s && s.deficit != null ? -s.deficit : null; // négatif = déficit
+  scRondSimple(el, {icone: ICO.flamme, valeur: v == null ? '—' : scSigned(v, 0)});
 });
 dash.draw('rond-seances', (el) => {
   const s = scSyn();
@@ -287,6 +292,7 @@ dash.draw('score-detail', (el) => {
   bits.push('Perte de gras : ' + (s.gras ? scSigned(-s.gras.valeur, 1) + ' kg/sem. → ' + scFmt(s.gras.score, 1) + '/10' : 'pas assez de pesées'));
   bits.push('Séances : ' + s.seances.valeur + ' → ' + scFmt(s.seances.score, 1) + '/10');
   bits.push('Déficit : ' + (s.deficit ? scFmt(s.deficit.valeur, 0) + ' kcal sur ' + s.deficit.jours + ' j saisis → ' + scFmt(s.deficit.score, 1) + '/10' : 'aucun jour saisi'));
+  bits.push('Protéines : ' + (s.proteines ? s.proteines.valeur + ' g/j en moyenne → ' + scFmt(s.proteines.score, 1) + '/10' : 'aucun jour saisi'));
   el.textContent = 'Du ' + scDate(s.debut) + ' au ' + scDate(s.fin) + ' · ' + bits.join(' · ');
 });
 
@@ -307,50 +313,129 @@ dash.draw('jauge-gras', (el) => {
     sous: 'Départ ' + scFmt(depart, 1) + ' % · pesée du jour ' + scFmt(z.graisse, 1) + ' %'});
 });
 
-function scRondCorps(nom, f) {
-  dash.draw(nom, (el) => { const m = scMes(); scRondAnneau(el, m.length ? f(m, m[0], m[m.length - 1], scDer()) : {valeur: '—'}); });
+// Objectifs des trois indicateurs
+function scObjectifsCorps(m, d) {
+  const a = m[0], z = m[m.length - 1];
+  return {
+    poids: {depart: a.poids, objectif: d.cible15, moyenne: z.moyenne_7j, jour: z.poids},
+    gras: {depart: a.masse_grasse_kg, objectif: r1v(z.masse_maigre_kg * OBJ.gras15 / (100 - OBJ.gras15)), moyenne: z.mg_7j, jour: z.masse_grasse_kg},
+    muscle: {depart: a.muscle, objectif: OBJ.muscle, moyenne: z.muscle_7j, jour: z.muscle}
+  };
+}
+function scRondCorps(nom, cle, f) {
+  dash.draw(nom, (el) => {
+    const m = scMes(), d = scDer();
+    if (!m.length || !d) { scRondAnneau(el, {valeur: '—'}); return; }
+    const o = scObjectifsCorps(m, d)[cle];
+    scRondAnneau(el, Object.assign({pMoyenne: scAtteinte(o.moyenne, o.depart, o.objectif), pJour: scAtteinte(o.jour, o.depart, o.objectif)}, f(m[m.length - 1], d)));
+  });
 }
 const ton = (v, sens) => (v == null || Math.round(v * 10) === 0 ? '' : ((sens === 'down' ? v < 0 : v > 0) ? 'sc-good' : 'sc-bad'));
-scRondCorps('anneau-poids', (m, a, z, d) => ({depart: a.poids, objectif: d.cible15, moyenne: z.moyenne_7j, jour: z.poids,
-  valeur: scFmt(z.poids, 1), unite: 'kg', delta: scSigned(d.d_poids, 1) + ' kg', ton: ton(d.d_poids, 'down'),
-  _obj: scFmt(d.cible15, 1) + ' kg'}));
-scRondCorps('anneau-gras', (m, a, z, d) => {
-  const obj = r1v(z.masse_maigre_kg * OBJ.gras15 / (100 - OBJ.gras15));
-  return {depart: a.masse_grasse_kg, objectif: obj, moyenne: z.mg_7j, jour: z.masse_grasse_kg,
-    valeur: scFmt(z.masse_grasse_kg, 1), unite: 'kg', delta: scSigned(d.d_mg_kg, 1) + ' kg', ton: ton(d.d_mg_kg, 'down'), _obj: scFmt(obj, 1) + ' kg'};
-});
-scRondCorps('anneau-muscle', (m, a, z, d) => {
-  // Objectif : garder la masse musculaire de départ (en kg) au poids cible
-  const obj = r1v(a.muscle * a.poids / d.cible15);
-  return {depart: a.muscle, objectif: obj, moyenne: z.muscle_7j, jour: z.muscle,
-    valeur: scFmt(z.muscle, 1), unite: '%', delta: scSigned(d.d_muscle, 1) + ' pt', ton: ton(d.d_muscle, 'up'), _obj: scFmt(obj, 1) + ' %'};
-});
-dash.draw('anneau-taille', (el) => {
-  const d = dash.data('mensu');
-  const t = (d.status === 'ok' && d.data ? d.data : []).filter((x) => x.taille != null);
-  if (!t.length) { scRondAnneau(el, {valeur: '—', delta: 'à mesurer'}); return; }
-  const a = t[0], z = t[t.length - 1];
-  const fen = t.filter((x) => x.date > scAdd(z.date, -7));
-  const moy = fen.reduce((s, x) => s + x.taille, 0) / fen.length;
-  const obj = OBJ.taille_cible != null ? OBJ.taille_cible : null;
-  scRondAnneau(el, {depart: a.taille, objectif: obj, moyenne: moy, jour: z.taille, valeur: scFmt(z.taille, 1), unite: 'cm',
-    delta: scSigned(z.taille - a.taille, 1) + ' cm', ton: ton(z.taille - a.taille, 'down')});
-});
-dash.draw('anneau-cible', (el) => {
-  const d = scDer();
-  scRondAnneau(el, {valeur: d ? scFmt(d.cible15, 1) : '—', unite: 'kg', delta: d ? 'à ' + OBJ.gras10 + ' % : ' + scFmt(d.cible10, 1) : ''});
-});
-// Objectifs affichés sous les ronds
+scRondCorps('anneau-poids', 'poids', (z, d) => ({valeur: scFmt(z.poids, 1), unite: 'kg', delta: scSigned(d.d_poids, 1) + ' kg', ton: ton(d.d_poids, 'down')}));
+scRondCorps('anneau-gras', 'gras', (z, d) => ({valeur: scFmt(z.masse_grasse_kg, 1), unite: 'kg', delta: scSigned(d.d_mg_kg, 1) + ' kg', ton: ton(d.d_mg_kg, 'down')}));
+scRondCorps('anneau-muscle', 'muscle', (z, d) => ({valeur: scFmt(z.muscle, 1), unite: '%', delta: scSigned(d.d_muscle, 1) + ' pt', ton: ton(d.d_muscle, 'up')}));
+// Objectif et % atteint (moyenne 7 j) sous chaque rond
 dash.draw('obj-anneau', (el) => {
-  const nom = el.dataset.pour, m = scMes(), d = scDer();
+  const m = scMes(), d = scDer();
   if (!m.length || !d) { el.textContent = ''; return; }
-  const a = m[0], z = m[m.length - 1];
-  const t = {
-    poids: 'objectif ' + scFmt(d.cible15, 1) + ' kg',
-    gras: 'objectif ' + scFmt(r1v(z.masse_maigre_kg * OBJ.gras15 / (100 - OBJ.gras15)), 1) + ' kg',
-    muscle: 'objectif ' + scFmt(r1v(a.muscle * a.poids / d.cible15), 1) + ' %',
-    taille: OBJ.taille_cible != null ? 'objectif ' + scFmt(OBJ.taille_cible, 0) + ' cm' : 'objectif à définir',
-    cible: 'à ' + OBJ.gras15 + ' % de gras'
-  };
-  el.textContent = t[nom] || '';
+  const o = scObjectifsCorps(m, d)[el.dataset.pour];
+  if (!o) { el.textContent = ''; return; }
+  const unite = el.dataset.pour === 'muscle' ? ' %' : ' kg';
+  const p = scAtteinte(o.moyenne, o.depart, o.objectif);
+  el.textContent = 'objectif ' + scFmt(o.objectif, Number.isInteger(o.objectif) ? 0 : 1) + unite + (p != null ? '\n' + Math.round(p * 100) + ' % atteint' : '');
+});
+
+/* ---------- Onglet Santé : notes sur 100 et couleurs ---------- */
+// HRV (moyenne nocturne Oura, en ms) et FC au repos (minimum nocturne, en bpm),
+// ramenées sur 100 pour un homme de 34 ans sportif :
+// HRV : 20 ms ou moins = 0, 80 ms ou plus = 100. FC : 70 bpm ou plus = 0, 40 bpm ou moins = 100.
+window.ECHELLES = {hrv: {min: 20, max: 80}, fc: {pire: 70, meilleur: 40}};
+const noteHrv = (v) => (v == null ? null : Math.round(borne((v - ECHELLES.hrv.min) / (ECHELLES.hrv.max - ECHELLES.hrv.min), 0, 1) * 100));
+const noteFc = (v) => (v == null ? null : Math.round(borne((ECHELLES.fc.pire - v) / (ECHELLES.fc.pire - ECHELLES.fc.meilleur), 0, 1) * 100));
+
+dash.calc('sante', {
+  inputs: ['oura_j'],
+  title: 'Indicateurs santé',
+  description: 'Dernière valeur et moyenne des 7 derniers jours : score de sommeil, HRV, FC au repos, note d’activité (notes sur 100).',
+  fn: (oura_j) => {
+    const o = oura_j || [];
+    const today = scToday(), debut = scAdd(today, -6);
+    const derniere = (k) => { for (let i = o.length - 1; i >= 0; i--) if (o[i][k] != null) return o[i]; return null; };
+    const moy = (k) => { const v = o.filter((x) => x.date >= debut && x[k] != null).map((x) => x[k]); return v.length ? {v: v.reduce((a, b) => a + b, 0) / v.length, n: v.length} : null; };
+    const j = {sommeil: derniere('score_sommeil'), hrv: derniere('hrv'), fc: derniere('fc_repos'), act: derniere('score_activite')};
+    const nuit = derniere('sommeil_h'), pas = derniere('pas');
+    const m = {sommeil: moy('score_sommeil'), hrv: moy('hrv'), fc: moy('fc_repos'), act: moy('score_activite'), h: moy('sommeil_h'), pas: moy('pas')};
+    return [{
+      jour: {
+        sommeil: j.sommeil ? {note: j.sommeil.score_sommeil, detail: nuit ? scHeuresTexte(nuit.sommeil_h) : '', date: j.sommeil.date} : null,
+        hrv: j.hrv ? {note: noteHrv(j.hrv.hrv), detail: j.hrv.hrv + ' ms', date: j.hrv.date} : null,
+        fc: j.fc ? {note: noteFc(j.fc.fc_repos), detail: j.fc.fc_repos + ' bpm', date: j.fc.date} : null,
+        act: j.act ? {note: j.act.score_activite, detail: pas ? scFmt(pas.pas, 0) + ' pas' : '', date: j.act.date} : null
+      },
+      moyenne: {
+        sommeil: m.sommeil ? {note: Math.round(m.sommeil.v), detail: m.h ? scHeuresTexte(m.h.v) : '', n: m.sommeil.n} : null,
+        hrv: m.hrv ? {note: noteHrv(m.hrv.v), detail: Math.round(m.hrv.v) + ' ms', n: m.hrv.n} : null,
+        fc: m.fc ? {note: noteFc(m.fc.v), detail: scFmt(m.fc.v, 0) + ' bpm', n: m.fc.n} : null,
+        act: m.act ? {note: Math.round(m.act.v), detail: m.pas ? scFmt(m.pas.v, 0) + ' pas' : '', n: m.act.n} : null
+      }
+    }];
+  }
+});
+
+// Couleur selon la note : rouge (0) → orange → jaune → vert (100)
+const teinte = (note) => Math.round(borne(note, 0, 100) * 1.25);
+function scRondNote(el, x) {
+  el.replaceChildren();
+  el.classList.add('sc-rond-note');
+  if (!x || x.note == null) { el.style.removeProperty('--teinte'); el.classList.add('sc-rond-vide'); const v = document.createElement('p'); v.className = 'sc-rond-valeur'; v.textContent = '—'; el.append(v); return; }
+  el.classList.remove('sc-rond-vide');
+  el.style.setProperty('--teinte', teinte(x.note));
+  const v = document.createElement('p'); v.className = 'sc-rond-valeur'; v.textContent = String(x.note);
+  const d = document.createElement('p'); d.className = 'sc-rond-detail'; d.textContent = x.detail || '';
+  const svg = svgEl('svg', {viewBox: '0 0 100 100', class: 'sc-rond-anneau', 'aria-hidden': 'true'});
+  const C = 2 * Math.PI * 47, p = borne(x.note / 100, 0, 0.9999);
+  svg.append(svgEl('circle', {cx: 50, cy: 50, r: 47, fill: 'none', stroke: `hsl(${teinte(x.note)} 85% 62%)`, 'stroke-width': 3,
+    'stroke-dasharray': `${(p * C).toFixed(1)} ${C.toFixed(1)}`, 'stroke-linecap': 'round', transform: 'rotate(-90 50 50)'}));
+  el.append(v, d, svg);
+}
+const scSante = () => { const d = dash.data('sante'); return d.status === 'ok' && d.data && d.data[0] ? d.data[0] : null; };
+['sommeil', 'hrv', 'fc', 'act'].forEach((k) => {
+  dash.draw('sante-j-' + k, (el) => { const s = scSante(); scRondNote(el, s ? s.jour[k] : null); });
+  dash.draw('sante-m-' + k, (el) => { const s = scSante(); scRondNote(el, s ? s.moyenne[k] : null); });
+});
+dash.draw('sante-nuits', (el) => {
+  const s = scSante();
+  const n = s && s.moyenne.sommeil ? s.moyenne.sommeil.n : 0;
+  el.textContent = n && n < 7 ? '(' + n + ' jour' + (n > 1 ? 's' : '') + ' de données pour l’instant)' : '';
+});
+
+/* ---------- Séances : pas par jour avec filtre ---------- */
+window.scPasPeriode = '7';
+dash.draw('ch-pas', (el) => {
+  const d = dash.data('oura_j');
+  if (d.status === 'loading') return;
+  const rows = (d.status === 'ok' && d.data ? d.data : []).filter((r) => r.pas != null);
+  const today = scToday();
+  const f = scPasPeriode === 'mois' ? (r) => r.date.slice(0, 7) === today.slice(0, 7)
+    : scPasPeriode === 'annee' ? (r) => r.date.slice(0, 4) === today.slice(0, 4)
+    : (r) => r.date >= scAdd(today, -7);
+  const choisis = rows.filter(f);
+  const C0 = dash.colors[0];
+  scLine(el, choisis, {aria: 'Courbe des pas par jour', minPad: 500, series: [{key: 'pas', label: 'Pas', color: C0, dec: 0, dots: choisis.length > 60 ? false : true}],
+    refs: [{v: OBJ.pas, label: scFmt(OBJ.pas, 0)}]});
+  const moyEl = document.getElementById('pas-moyenne');
+  if (moyEl) moyEl.textContent = choisis.length ? 'Moyenne : ' + scFmt(choisis.reduce((s, r) => s + r.pas, 0) / choisis.length, 0) + ' pas par jour sur ' + choisis.length + ' jour' + (choisis.length > 1 ? 's' : '') + '.' : '';
+});
+document.querySelectorAll('[data-pas]').forEach((b) => b.addEventListener('click', () => {
+  scPasPeriode = b.dataset.pas;
+  document.querySelectorAll('[data-pas]').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+  dash.draw('ch-pas');
+}));
+
+/* Dernier nombre de pas connu (journées terminées) */
+dash.calc('pas_dernier', {
+  inputs: ['oura_j'],
+  title: 'Derniers pas',
+  description: 'Le dernier jour terminé avec un nombre de pas.',
+  fn: (oura_j) => { const r = (oura_j || []).filter((x) => x.pas != null); return r.length ? [r[r.length - 1]] : []; }
 });

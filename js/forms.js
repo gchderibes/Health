@@ -64,14 +64,14 @@ scFormulaire('form-mensu', 'mensu', (g, d) => {
 // Oura : au moins un champ
 scFormulaire('form-oura', 'oura', (g, d) => {
   const v = {sommeil_h: scHeures(g('sommeil_h')), score_sommeil: scParse(g('score_sommeil')), readiness: scParse(g('readiness')), hrv: scParse(g('hrv')),
-    fc_repos: scParse(g('fc_repos')), pas: scParse(g('pas')), kcal_totales: scParse(g('kcal_totales')), kcal_actives: scParse(g('kcal_actives')), temp_ecart: scParse(g('temp_ecart'))};
+    fc_repos: scParse(g('fc_repos')), pas: scParse(g('pas')), kcal_totales: scParse(g('kcal_totales')), kcal_actives: scParse(g('kcal_actives')), temp_ecart: scParse(g('temp_ecart')), score_activite: scParse(g('score_activite'))};
   if (Object.values(v).every((x) => x === undefined)) return null;
   const ok = scOk(v.sommeil_h, 0, 14) && scOk(v.score_sommeil, 0, 100) && scOk(v.readiness, 0, 100) && scOk(v.hrv, 5, 250) && scOk(v.fc_repos, 30, 120)
-    && scOk(v.pas, 0, 80000) && scOk(v.kcal_totales, 1000, 7000) && scOk(v.kcal_actives, 0, 4000) && scOk(v.temp_ecart, -3, 3);
+    && scOk(v.pas, 0, 80000) && scOk(v.kcal_totales, 1000, 7000) && scOk(v.kcal_actives, 0, 4000) && scOk(v.temp_ecart, -3, 3) && scOk(v.score_activite, 0, 100);
   if (!ok) return null;
   return compact({date: d, sommeil_h: v.sommeil_h === undefined ? undefined : Math.round(v.sommeil_h * 100) / 100, score_sommeil: r0(v.score_sommeil),
-    readiness: r0(v.readiness), hrv: r0(v.hrv), fc_repos: r0(v.fc_repos), pas: r0(v.pas), kcal_totales: r0(v.kcal_totales), kcal_actives: r0(v.kcal_actives), temp_ecart: r1(v.temp_ecart)});
-}, (db, row, d) => db.doc('data/sante/oura/' + d).set(row), ['sommeil_h', 'score_sommeil', 'readiness', 'hrv', 'fc_repos', 'pas', 'kcal_totales', 'kcal_actives', 'temp_ecart']);
+    readiness: r0(v.readiness), hrv: r0(v.hrv), fc_repos: r0(v.fc_repos), pas: r0(v.pas), kcal_totales: r0(v.kcal_totales), kcal_actives: r0(v.kcal_actives), temp_ecart: r1(v.temp_ecart), score_activite: r0(v.score_activite)});
+}, (db, row, d) => db.doc('data/sante/oura/' + d).set(row), ['sommeil_h', 'score_sommeil', 'readiness', 'hrv', 'fc_repos', 'pas', 'kcal_totales', 'kcal_actives', 'temp_ecart', 'score_activite']);
 
 // Journal alimentaire : au moins un champ
 scFormulaire('form-journal', 'journal', (g, d) => {

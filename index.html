@@ -21,17 +21,15 @@
 <div class="sc-wrap">
   <header id="entete">
     <div class="sc-top">
-      <h1 class="sc-title">Tableau de bord santé</h1>
+      <h1 class="sc-title">Synthèse</h1>
       <button type="button" class="sc-sync" id="sync" data-etat="encours" aria-label="Synchronisation et réglages"><span class="sc-sync-dot"></span><span id="sync-texte">…</span></button>
     </div>
-    <p class="sc-lede" id="resume">Cette semaine : bilan calorique de <b data-draw="s-bilan">—</b> kcal sur les jours saisis, soit <b data-draw="s-gras">—</b> kg de gras en théorie, et <b data-draw="s-faites">—</b> séance(s) faite(s) sur <b data-draw="s-prevues">—</b> prévue(s).</p>
-    <p class="sc-cap">Dernière pesée : <span data-draw="t-date">—</span></p>
   </header>
 
   <nav class="sc-tabs" role="tablist" aria-label="Rubriques" id="onglets">
     <button type="button" class="sc-tab" role="tab" data-tab="synthese" aria-selected="true"><svg class="sc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Synthèse</span></button>
     <button type="button" class="sc-tab" role="tab" data-tab="corps" aria-selected="false"><svg class="sc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><path d="M5 10h14M12 10v5M9 22l3-7 3 7"/></svg><span>Corps</span></button>
-    <button type="button" class="sc-tab" role="tab" data-tab="sommeil" aria-selected="false"><svg class="sc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><span>Sommeil<span class="sc-tab-long"> &amp; récupération</span></span></button>
+    <button type="button" class="sc-tab" role="tab" data-tab="sommeil" aria-selected="false"><svg class="sc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span>Santé</span></button>
     <button type="button" class="sc-tab" role="tab" data-tab="seances" aria-selected="false"><svg class="sc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></svg><span>Séances</span></button>
     <button type="button" class="sc-tab" role="tab" data-tab="alimentation" aria-selected="false"><svg class="sc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-2 6 0 8v10"/></svg><span>Repas</span></button>
   </nav>
@@ -41,7 +39,7 @@
     <div class="sc-ronds" id="syn-ronds">
       <div class="sc-rond"><div class="sc-rond-cercle" data-draw="rond-sommeil"></div><p class="sc-rond-label">Sommeil</p></div>
       <div class="sc-rond"><div class="sc-rond-cercle" data-draw="rond-score"></div><p class="sc-rond-label">Score semaine</p></div>
-      <div class="sc-rond"><div class="sc-rond-cercle" data-draw="rond-deficit"></div><p class="sc-rond-label" id="lbl-deficit">Déficit 7 j (kcal)</p></div>
+      <div class="sc-rond"><div class="sc-rond-cercle" data-draw="rond-bilan"></div><p class="sc-rond-label">Bilan 7 j (kcal)</p></div>
       <div class="sc-rond"><div class="sc-rond-cercle" data-draw="rond-seances"></div><p class="sc-rond-label">Séances du mois</p></div>
     </div>
 
@@ -73,9 +71,9 @@
         <li>Protéines : <span data-draw="obj-proteines">—</span> g par jour. Sommeil : <span data-draw="obj-sommeil">—</span> h par nuit. Pas : <span data-draw="obj-pas">—</span> par jour.</li>
         <li>Une HRV qui baisse et une FC au repos qui monte plusieurs jours de suite signalent une fatigue (entraînement, alcool, manque de sommeil, maladie) : c’est le moment d’alléger.</li>
         <li>Pour un avis médical (bilan sanguin, tension, cardio avant une reprise intensive), ce tableau peut servir de base de discussion avec ton médecin.</li>
-        <li>Score de la semaine (sur 10), calculé sur les 7 derniers jours complets (hier compris, aujourd’hui exclu) : perte de gras 40 % (0,4 kg de gras perdu par semaine, en moyenne 7 jours = 10/10), séances 30 % (5 séances = 10/10), déficit calorique cumulé 30 % (500 kcal par jour saisi = 10/10). Si une donnée manque, les autres comptent davantage.</li>
+        <li>Score de la semaine (sur 10), calculé sur les 7 derniers jours complets (hier compris, aujourd’hui exclu) : perte de gras 35 % (0,4 kg de gras perdu par semaine, en moyenne 7 jours = 10/10), séances 25 % (5 séances = 10/10), déficit calorique cumulé 25 % (500 kcal par jour saisi = 10/10), protéines 15 % (moyenne de <span data-draw="obj-proteines">—</span> g par jour = 10/10). Si une donnée manque, les autres comptent davantage.</li>
         <li>Détail actuel : <span data-draw="score-detail">—</span></li>
-        <li>Les ronds « Déficit 7 j » et « Score semaine » s’arrêtent à hier pour ne pas compter une journée incomplète. « Séances du mois » : séances faites ce mois-ci / jour du mois.</li>
+        <li>« Bilan 7 j » : mangé moins dépensé sur les 7 derniers jours complets (négatif = déficit). Comme le score, il s’arrête à hier pour ne pas compter une journée incomplète ; le tableau « Semaine par semaine » exclut aussi le jour en cours. « Séances du mois » : séances faites ce mois-ci / jour du mois.</li>
       </ul>
     </details>
   </section>
@@ -126,10 +124,9 @@
         <div class="sc-anneau"><div class="sc-anneau-rond" data-draw="anneau-poids"></div><p class="sc-rond-label">Poids</p><p class="sc-anneau-obj" data-draw="obj-anneau" data-pour="poids"></p></div>
         <div class="sc-anneau"><div class="sc-anneau-rond" data-draw="anneau-gras"></div><p class="sc-rond-label">Gras (kg)</p><p class="sc-anneau-obj" data-draw="obj-anneau" data-pour="gras"></p></div>
         <div class="sc-anneau"><div class="sc-anneau-rond" data-draw="anneau-muscle"></div><p class="sc-rond-label">Masse musculaire</p><p class="sc-anneau-obj" data-draw="obj-anneau" data-pour="muscle"></p></div>
-        <div class="sc-anneau"><div class="sc-anneau-rond" data-draw="anneau-taille"></div><p class="sc-rond-label">Tour de taille</p><p class="sc-anneau-obj" data-draw="obj-anneau" data-pour="taille"></p></div>
-        <div class="sc-anneau"><div class="sc-anneau-rond" data-draw="anneau-cible"></div><p class="sc-rond-label">Poids cible</p><p class="sc-anneau-obj" data-draw="obj-anneau" data-pour="cible"></p></div>
       </div>
-      <div class="sc-legende-anneau"><span><i style="background:#fff"></i>Objectif</span><span><i style="background:rgba(255,255,255,.45)"></i>Départ</span><span><i style="background:#ff9f43"></i>Moyenne 7 j</span><span><i style="background:#4ea8ff"></i>Aujourd’hui</span></div>
+      <div class="sc-legende-anneau"><span><i style="background:rgba(255,255,255,.3)"></i>Objectif (tour complet)</span><span><i style="background:#fff"></i>Départ (midi)</span><span><i style="background:#ff9f43"></i>Moyenne 7 j</span><span><i style="background:#4ea8ff"></i>Aujourd’hui</span></div>
+      <p class="sc-sub sc-centre">Chaque anneau indique le pourcentage de l’objectif atteint, de 0 % à midi à 100 % pour un tour complet.</p>
     </div>
 
     <div id="graphique-poids">
@@ -179,8 +176,26 @@
     </details>
   </section>
 
-  <!-- ===================== SOMMEIL & RÉCUPÉRATION ===================== -->
+  <!-- ===================== SANTÉ (sommeil, récupération, activité) ===================== -->
   <section class="sc-section" id="sommeil" data-tabpanel role="tabpanel" hidden>
+    <div id="sante-ronds">
+      <p class="sc-ronds-titre">Dernières valeurs</p>
+      <div class="sc-ronds">
+        <div class="sc-rond"><div class="sc-rond-cercle" data-draw="sante-j-sommeil"></div><p class="sc-rond-label">Sommeil</p></div>
+        <div class="sc-rond"><div class="sc-rond-cercle" data-draw="sante-j-hrv"></div><p class="sc-rond-label">HRV</p></div>
+        <div class="sc-rond"><div class="sc-rond-cercle" data-draw="sante-j-fc"></div><p class="sc-rond-label">FC au repos</p></div>
+        <div class="sc-rond"><div class="sc-rond-cercle" data-draw="sante-j-act"></div><p class="sc-rond-label">Activité</p></div>
+      </div>
+      <p class="sc-ronds-titre">Moyenne 7 jours <span class="sc-ronds-note" data-draw="sante-nuits"></span></p>
+      <div class="sc-ronds">
+        <div class="sc-rond"><div class="sc-rond-cercle" data-draw="sante-m-sommeil"></div><p class="sc-rond-label">Sommeil</p></div>
+        <div class="sc-rond"><div class="sc-rond-cercle" data-draw="sante-m-hrv"></div><p class="sc-rond-label">HRV</p></div>
+        <div class="sc-rond"><div class="sc-rond-cercle" data-draw="sante-m-fc"></div><p class="sc-rond-label">FC au repos</p></div>
+        <div class="sc-rond"><div class="sc-rond-cercle" data-draw="sante-m-act"></div><p class="sc-rond-label">Activité</p></div>
+      </div>
+      <p class="sc-sub sc-centre">Notes sur 100. Sommeil et activité : notes Oura. HRV : 20 ms = 0, 80 ms = 100. FC au repos : 70 bpm = 0, 40 bpm = 100. Couleur du rouge (faible) au vert (excellent).</p>
+    </div>
+
     <details class="sc-card sc-saisie" id="saisie-oura">
       <summary class="sc-h">Saisir une journée à la main (Oura)</summary>
       <p class="sc-sub">Les données de la bague arrivent toutes seules plusieurs fois par jour (<a href="oura.html">relier l’Oura</a>). Cette saisie sert seulement en secours. Pour une date : la nuit qui se termine ce matin-là, et les pas et kcal de cette journée. Sommeil en heures : « 7,5 » ou « 7h30 ».</p>
@@ -195,6 +210,7 @@
         <label class="sc-field">Kcal totales (ce jour-là)<input type="text" inputmode="numeric" name="kcal_totales" placeholder="2750" autocomplete="off"></label>
         <label class="sc-field">Kcal actives (ce jour-là)<input type="text" inputmode="numeric" name="kcal_actives" placeholder="650" autocomplete="off"></label>
         <label class="sc-field">Écart de température (°C)<input type="text" inputmode="decimal" name="temp_ecart" placeholder="-0,2" autocomplete="off"></label>
+        <label class="sc-field">Note d’activité<input type="text" inputmode="numeric" name="score_activite" placeholder="85" autocomplete="off"></label>
         <button type="submit" class="sc-btn">Enregistrer</button>
       </form>
       <p class="sc-msg sc-ok" id="oura-ok" hidden>Nuit enregistrée.</p>
@@ -246,12 +262,6 @@
         <p class="sc-sub">En bpm. Plus bas = meilleure forme cardio et meilleure récupération.</p>
         <div class="sc-chart dash-skeleton" data-draw="ch-fc"></div>
       </div>
-    </div>
-
-    <div id="graphique-pas">
-      <h2 class="sc-h">Pas par jour</h2>
-      <p class="sc-sub">Avec l’objectif de <span data-draw="obj-pas">—</span> pas.</p>
-      <div class="sc-chart dash-skeleton" data-draw="ch-pas"></div>
     </div>
 
     <div id="historique-oura">
@@ -324,6 +334,17 @@
       <p class="sc-msg sc-err" id="seance-maj-fail" hidden>La modification n’a pas été enregistrée.</p>
     </div>
 
+    <div id="seances-pas">
+      <h2 class="sc-h">Pas par jour</h2>
+      <div class="sc-filtre" role="group" aria-label="Période">
+        <button type="button" class="sc-btn-sm" data-pas="7" aria-pressed="true">7 jours</button>
+        <button type="button" class="sc-btn-sm" data-pas="mois" aria-pressed="false">Mois</button>
+        <button type="button" class="sc-btn-sm" data-pas="annee" aria-pressed="false">Année</button>
+      </div>
+      <p class="sc-sub">Objectif <span data-draw="obj-pas">—</span> pas. Journées terminées seulement. <span id="pas-moyenne"></span></p>
+      <div class="sc-chart dash-skeleton" data-draw="ch-pas"></div>
+    </div>
+
     <div id="seances-detail-mois">
       <h2 class="sc-h">Détail par mois</h2>
       <div class="sc-tablewrap">
@@ -347,6 +368,27 @@
 
   <!-- ===================== ALIMENTATION ===================== -->
   <section class="sc-section" id="alimentation" data-tabpanel role="tabpanel" hidden>
+    <div class="sc-card" id="aujourdhui">
+      <h2 class="sc-h">Aujourd’hui</h2>
+      <div class="sc-progress">
+        <div class="sc-prog-row"><span>Kcal</span><span><b data-draw="aj-kcal">—</b> / <span data-draw="obj-kcal_cible">—</span></span></div>
+        <div class="sc-bar" data-draw="aj-bar-kcal"></div>
+        <p class="sc-delta">Reste <span data-draw="aj-reste-kcal">—</span> kcal</p>
+      </div>
+      <div class="sc-progress">
+        <div class="sc-prog-row"><span>Protéines</span><span><b data-draw="aj-prot">—</b> / <span data-draw="obj-proteines">—</span> g</span></div>
+        <div class="sc-bar" data-draw="aj-bar-prot"></div>
+        <p class="sc-delta">Reste <span data-draw="aj-reste-prot">—</span> g</p>
+      </div>
+      <p class="sc-delta">Dépense estimée sur la journée : <span data-draw="aj-depense">—</span> kcal. Bilan provisoire : <span data-draw="aj-bilan">—</span> kcal.</p>
+    </div>
+
+    <div id="graphique-bilan">
+      <h2 class="sc-h">Bilan calorique par jour</h2>
+      <p class="sc-sub">Mangé moins dépensé, en kcal, sur 30 jours. Sous zéro : déficit. La ligne pointillée marque la cible.</p>
+      <div class="sc-chart dash-skeleton" data-draw="ch-bilan"></div>
+    </div>
+
     <details class="sc-card sc-saisie" id="saisie-repas">
       <summary class="sc-h">Ajouter un repas</summary>
       <p class="sc-sub">Un ajout à chaque fois que tu manges : ils s’additionnent sur la journée. Dicte ce que tu as mangé (« deux œufs, un avocat et deux tranches de pain de mie ») : les kcal et protéines sont estimées d’après des valeurs moyennes. Tu peux aussi donner directement les chiffres.</p>
@@ -372,21 +414,6 @@
       <p class="sc-msg sc-err" id="repas-fail" hidden>Le repas n’a pas été enregistré.</p>
     </details>
 
-    <div class="sc-card" id="aujourdhui">
-      <h2 class="sc-h">Aujourd’hui</h2>
-      <div class="sc-progress">
-        <div class="sc-prog-row"><span>Kcal</span><span><b data-draw="aj-kcal">—</b> / <span data-draw="obj-kcal_cible">—</span></span></div>
-        <div class="sc-bar" data-draw="aj-bar-kcal"></div>
-        <p class="sc-delta">Reste <span data-draw="aj-reste-kcal">—</span> kcal</p>
-      </div>
-      <div class="sc-progress">
-        <div class="sc-prog-row"><span>Protéines</span><span><b data-draw="aj-prot">—</b> / <span data-draw="obj-proteines">—</span> g</span></div>
-        <div class="sc-bar" data-draw="aj-bar-prot"></div>
-        <p class="sc-delta">Reste <span data-draw="aj-reste-prot">—</span> g</p>
-      </div>
-      <p class="sc-delta">Dépense estimée sur la journée : <span data-draw="aj-depense">—</span> kcal. Bilan provisoire : <span data-draw="aj-bilan">—</span> kcal.</p>
-    </div>
-
     <details class="sc-card sc-saisie" id="repas-recents">
       <summary class="sc-h">Repas des 7 derniers jours</summary>
       <ul class="sc-list" data-draw="repas-liste"></ul>
@@ -405,12 +432,6 @@
       <p class="sc-msg sc-err" id="journal-bad" hidden>Indique une dépense entre 1 000 et 8 000 kcal.</p>
       <p class="sc-msg sc-err" id="journal-fail" hidden>La dépense n’a pas été enregistrée.</p>
     </details>
-
-    <div id="graphique-bilan">
-      <h2 class="sc-h">Bilan calorique par jour</h2>
-      <p class="sc-sub">Mangé moins dépensé, en kcal, sur 30 jours. Sous zéro : déficit. La ligne pointillée marque la cible.</p>
-      <div class="sc-chart dash-skeleton" data-draw="ch-bilan"></div>
-    </div>
 
     <div class="sc-grid2">
       <div id="graphique-kcal">

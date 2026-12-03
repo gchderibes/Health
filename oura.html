@@ -98,7 +98,7 @@
     ecrire('oura.client_id', id);
     const etat = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
     ecrire('oura.state', etat);
-    const p = new URLSearchParams({response_type: 'code', client_id: id, scope: 'daily personal', state: etat});
+    const p = new URLSearchParams({response_type: 'code', client_id: id, redirect_uri: 'https://gchderibes.github.io/Health/oura.html', scope: 'daily personal', state: etat});
     location.href = 'https://cloud.ouraring.com/oauth/authorize?' + p.toString();
   });
 })();

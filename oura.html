@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Relier l’Oura</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  .sc-wrap{max-width:560px;}
+  .sc-code{font-family:ui-monospace,Menlo,monospace;font-size:15px;word-break:break-all;background:var(--color-bg);border:1px solid var(--color-border-line);border-radius:8px;padding:12px;margin:8px 0;user-select:all;-webkit-user-select:all;}
+  .sc-card ol{margin:6px 0 0;padding-left:1.3em;}
+  .sc-card li{margin:0 0 6px;}
+  .sc-card .sc-btn{width:100%;min-height:46px;margin-top:8px;}
+  .sc-lien{display:block;box-sizing:border-box;text-align:center;text-decoration:none;line-height:30px;}
+</style>
+</head>
+<body>
+<div class="sc-wrap">
+  <header>
+    <h1 class="sc-title">Relier l’Oura</h1>
+    <p class="sc-sub"><a href="./">← Retour à l’app</a></p>
+  </header>
+
+  <!-- Étape A : lancer l'autorisation -->
+  <section class="sc-card" id="etape-autoriser">
+    <h2 class="sc-h">Autoriser l’accès à tes données Oura</h2>
+    <p class="sc-sub">Colle l’identifiant client (« Client ID ») de l’application que tu as créée sur le portail développeur Oura, puis touche le bouton. Oura te demandera de confirmer l’accès.</p>
+    <label class="sc-field">Client ID<input type="text" id="client-id" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+    <button type="button" class="sc-btn" id="autoriser">Autoriser l’accès</button>
+    <p class="sc-msg sc-err" id="msg-autoriser" hidden></p>
+  </section>
+
+  <!-- Étape B : retour d'Oura avec le code -->
+  <section class="sc-card" id="etape-code" hidden>
+    <h2 class="sc-h">Oura a donné son accord</h2>
+    <p class="sc-sub">Il reste à transmettre ce code au programme d’import, dans les minutes qui viennent (il expire vite et ne sert qu’une fois).</p>
+    <div class="sc-code" id="code"></div>
+    <button type="button" class="sc-btn" id="copier">Copier le code</button>
+    <ol class="sc-sub">
+      <li>Ouvre la page du programme d’import (bouton ci-dessous).</li>
+      <li>Touche <b>Run workflow</b>.</li>
+      <li>Colle le code dans « Code d’autorisation Oura », puis touche le bouton vert <b>Run workflow</b>.</li>
+      <li>Après environ une minute, une coche verte apparaît : tes 60 derniers jours Oura sont dans l’app.</li>
+    </ol>
+    <a class="sc-btn sc-lien" href="https://github.com/gchderibes/Health-data/actions/workflows/oura.yml" target="_blank" rel="noopener">Ouvrir le programme d’import</a>
+  </section>
+
+  <section class="sc-card" id="etape-erreur" hidden>
+    <h2 class="sc-h">L’autorisation n’a pas abouti</h2>
+    <p class="sc-sub" id="erreur"></p>
+    <a class="sc-btn sc-lien" href="oura.html">Recommencer</a>
+  </section>
+</div>
+<script>
+(function () {
+  const REDIRECTION = location.origin + location.pathname;
+  const lire = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+  const ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const q = new URLSearchParams(location.search);
+  const montre = (id) => ['etape-autoriser', 'etape-code', 'etape-erreur'].forEach((x) => { document.getElementById(x).hidden = x !== id; });
+
+  if (q.get('error')) {
+    montre('etape-erreur');
+    document.getElementById('erreur').textContent = q.get('error') === 'access_denied'
+      ? 'Tu as refusé l’accès sur la page Oura. Recommence et accepte les autorisations demandées.'
+      : 'Oura a répondu : ' + q.get('error') + '.';
+    return;
+  }
+  if (q.get('code')) {
+    const attendu = lire('oura.state');
+    if (attendu && q.get('state') !== attendu) {
+      montre('etape-erreur');
+      document.getElementById('erreur').textContent = 'La réponse ne correspond pas à la demande envoyée depuis ce téléphone. Recommence depuis cette page.';
+      return;
+    }
+    montre('etape-code');
+    const code = q.get('code');
+    document.getElementById('code').textContent = code;
+    history.replaceState(null, '', location.pathname); // le code ne reste pas dans l'historique
+    document.getElementById('copier').addEventListener('click', async (ev) => {
+      try { await navigator.clipboard.writeText(code); ev.target.textContent = 'Code copié'; }
+      catch (e) { ev.target.textContent = 'Touche le code pour le sélectionner'; }
+    });
+    return;
+  }
+
+  montre('etape-autoriser');
+  const champ = document.getElementById('client-id');
+  champ.value = lire('oura.client_id');
+  document.getElementById('autoriser').addEventListener('click', () => {
+    const id = champ.value.trim();
+    const msg = document.getElementById('msg-autoriser');
+    if (!id) { msg.hidden = false; msg.textContent = 'Colle d’abord le Client ID.'; return; }
+    ecrire('oura.client_id', id);
+    const etat = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+    ecrire('oura.state', etat);
+    const p = new URLSearchParams({response_type: 'code', client_id: id, redirect_uri: REDIRECTION, scope: 'daily personal', state: etat});
+    location.href = 'https://cloud.ouraring.com/oauth/authorize?' + p.toString();
+  });
+})();
+</script>
+</body>
+</html>

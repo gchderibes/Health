@@ -225,18 +225,18 @@
   <!-- ===================== SOMMEIL & RÉCUPÉRATION ===================== -->
   <section class="sc-section" id="sommeil" data-tabpanel role="tabpanel" hidden>
     <details class="sc-card sc-saisie" id="saisie-oura">
-      <summary class="sc-h">Ajouter une nuit (Oura)</summary>
-      <p class="sc-sub">Les chiffres de l’application Oura au réveil. Tous les champs sont facultatifs sauf la date. Sommeil en heures : « 7,5 » ou « 7h30 ».</p>
+      <summary class="sc-h">Saisir une journée à la main (Oura)</summary>
+      <p class="sc-sub">Les données de la bague arrivent toutes seules plusieurs fois par jour (<a href="oura.html">relier l’Oura</a>). Cette saisie sert seulement en secours. Pour une date : la nuit qui se termine ce matin-là, et les pas et kcal de cette journée. Sommeil en heures : « 7,5 » ou « 7h30 ».</p>
       <form class="sc-form" id="form-oura" novalidate>
-        <label class="sc-field">Date (réveil)<input type="date" name="jour" min="2026-01-01" max="2035-12-31" required></label>
+        <label class="sc-field">Date<input type="date" name="jour" min="2026-01-01" max="2035-12-31" required></label>
         <label class="sc-field">Sommeil (h)<input type="text" name="sommeil_h" placeholder="7h30" autocomplete="off"></label>
         <label class="sc-field">Score sommeil<input type="text" inputmode="numeric" name="score_sommeil" placeholder="82" autocomplete="off"></label>
         <label class="sc-field">Readiness<input type="text" inputmode="numeric" name="readiness" placeholder="78" autocomplete="off"></label>
         <label class="sc-field">HRV (ms)<input type="text" inputmode="numeric" name="hrv" placeholder="55" autocomplete="off"></label>
         <label class="sc-field">FC au repos (bpm)<input type="text" inputmode="numeric" name="fc_repos" placeholder="52" autocomplete="off"></label>
-        <label class="sc-field">Pas (la veille)<input type="text" inputmode="numeric" name="pas" placeholder="9500" autocomplete="off"></label>
-        <label class="sc-field">Kcal totales (la veille)<input type="text" inputmode="numeric" name="kcal_totales" placeholder="2750" autocomplete="off"></label>
-        <label class="sc-field">Kcal actives (la veille)<input type="text" inputmode="numeric" name="kcal_actives" placeholder="650" autocomplete="off"></label>
+        <label class="sc-field">Pas (ce jour-là)<input type="text" inputmode="numeric" name="pas" placeholder="9500" autocomplete="off"></label>
+        <label class="sc-field">Kcal totales (ce jour-là)<input type="text" inputmode="numeric" name="kcal_totales" placeholder="2750" autocomplete="off"></label>
+        <label class="sc-field">Kcal actives (ce jour-là)<input type="text" inputmode="numeric" name="kcal_actives" placeholder="650" autocomplete="off"></label>
         <label class="sc-field">Écart de température (°C)<input type="text" inputmode="decimal" name="temp_ecart" placeholder="-0,2" autocomplete="off"></label>
         <button type="submit" class="sc-btn">Enregistrer</button>
       </form>
@@ -475,7 +475,7 @@
       <summary>Comment la dépense est calculée</summary>
       <ul>
         <li>Si tu saisis toi-même les kcal dépensées, c’est ce chiffre qui compte.</li>
-        <li>Sinon, les kcal totales de l’Oura pour ce jour.</li>
+        <li>Sinon, les kcal totales mesurées par l’Oura pour ce jour (journées terminées seulement : la journée en cours reste estimée).</li>
         <li>Sinon, une estimation : métabolisme de la dernière pesée × <span data-draw="obj-facteur_activite">—</span> (vie quotidienne), plus les kcal des séances faites ce jour-là.</li>
         <li>Les montres et les applis se trompent souvent de 10 à 20 %. Compare le gras théorique de la synthèse avec la balance au bout de 2 à 3 semaines pour calibrer.</li>
       </ul>

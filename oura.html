@@ -38,7 +38,7 @@
   <!-- Étape B : retour d'Oura avec le code -->
   <section class="sc-card" id="etape-code" hidden>
     <h2 class="sc-h">Oura a donné son accord</h2>
-    <p class="sc-sub">Il reste à transmettre ce code au programme d’import, dans les minutes qui viennent (il expire vite et ne sert qu’une fois).</p>
+    <p class="sc-sub">Il reste à transmettre ce code au programme d’import, tout de suite : il expire en quelques minutes et ne sert qu’une fois. En cas d’échec, ne relance pas l’ancienne exécution (« Re-run ») : refais l’autorisation ici pour obtenir un nouveau code.</p>
     <div class="sc-code" id="code"></div>
     <button type="button" class="sc-btn" id="copier">Copier le code</button>
     <ol class="sc-sub">
@@ -58,7 +58,6 @@
 </div>
 <script>
 (function () {
-  const REDIRECTION = location.origin + location.pathname;
   const lire = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
   const ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const q = new URLSearchParams(location.search);
@@ -99,7 +98,7 @@
     ecrire('oura.client_id', id);
     const etat = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
     ecrire('oura.state', etat);
-    const p = new URLSearchParams({response_type: 'code', client_id: id, redirect_uri: REDIRECTION, scope: 'daily personal', state: etat});
+    const p = new URLSearchParams({response_type: 'code', client_id: id, scope: 'daily personal', state: etat});
     location.href = 'https://cloud.ouraring.com/oauth/authorize?' + p.toString();
   });
 })();

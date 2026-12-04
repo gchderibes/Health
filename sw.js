@@ -1,7 +1,7 @@
 /* Service worker : l'app s'ouvre même sans réseau.
    Réseau d'abord (pour recevoir les mises à jour), copie locale sinon.
    Les appels à GitHub (données) ne passent jamais par ce cache. */
-const CACHE = 'sante-v7';
+const CACHE = 'sante-v8';
 const COQUILLE = ['./', 'index.html', 'css/base.css', 'css/style.css', 'css/app.css',
   'js/d3.min.js', 'js/engine.js', 'js/app.js', 'js/forms.js', 'js/aliments.js', 'js/visuel.js', 'js/dictee.js',
   'oura.html', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'img/fond.jpg'];

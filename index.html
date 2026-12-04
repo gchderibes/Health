@@ -496,7 +496,7 @@
     <li>Ouvre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">la page de création de clé sur GitHub</a>.</li>
     <li>Nom : « App santé ». Expiration : la plus longue proposée.</li>
     <li>Repository access : « Only select repositories », puis « Health-data ».</li>
-    <li>Permissions, Repositories : « Contents », réglé sur « Read and write ».</li>
+    <li>Permissions, Repositories : « Contents » et « Actions », réglés sur « Read and write ».</li>
     <li>« Generate token », copie la clé et colle-la ci-dessous.</li>
   </ol>
   <label class="sc-field">Clé d’accès GitHub<input type="password" id="reg-token" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…"></label>
@@ -505,6 +505,7 @@
 
   <div class="sc-dlg-actions">
     <button type="button" class="sc-btn-sm" id="reg-synchro">Synchroniser maintenant</button>
+    <button type="button" class="sc-btn-sm" id="reg-oura">Récupérer les données Oura maintenant</button>
     <button type="button" class="sc-btn-sm" id="reg-export">Exporter une sauvegarde</button>
     <button type="button" class="sc-btn-sm" id="reg-oublier">Retirer la clé de ce téléphone</button>
   </div>

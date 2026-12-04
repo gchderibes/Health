@@ -12,7 +12,7 @@
   const FICHIER = 'data.json';
   const BRANCHE = 'main';
   const COLLS = ['pesees', 'mensurations', 'oura', 'journal', 'seances', 'repas', 'seances_mois'];
-  const CLES = {base: 'sante.base', sha: 'sante.sha', ops: 'sante.ops', jeton: 'sante.jeton', synchro: 'sante.synchro'};
+  const CLES = {base: 'sante.base', sha: 'sante.sha', ops: 'sante.ops', jeton: 'sante.jeton', synchro: 'sante.synchro', oura: 'sante.oura_lance'};
 
   /* ---------- Stockage local ---------- */
   const lire_ls = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -168,6 +168,38 @@
     return j.content.sha;
   }
 
+  /* ---------- Import Oura à la demande ---------- */
+  // Si la nuit du jour manque, l'app lance le programme d'import (GitHub Actions),
+  // au plus une fois toutes les 20 minutes, puis récupère le résultat.
+  const URL_IMPORT = 'https://api.github.com/repos/' + DEPOT + '/actions/workflows/oura.yml/dispatches';
+  let ouraEtat = '';
+  const aujourdhuiParis = () => new Date().toLocaleDateString('sv-SE', {timeZone: 'Europe/Paris'});
+  const nuitManquante = () => { const o = (etat.oura || {})[aujourdhuiParis()]; return !o || o.readiness == null || o.sommeil_h == null; };
+  async function lancerImportOura(force) {
+    const cle = jeton();
+    if (!cle) return false;
+    if (!force) {
+      if (!nuitManquante()) return false;
+      const dernier = lire_ls(CLES.oura, 0);
+      if (Date.now() - dernier < 20 * 60 * 1000) return false;
+    }
+    ecrire_ls(CLES.oura, Date.now());
+    try {
+      const r = await fetch(URL_IMPORT, {method: 'POST', headers: Object.assign({'Content-Type': 'application/json'}, entetes(cle)), body: JSON.stringify({ref: BRANCHE})});
+      if (r.status === 204) {
+        ouraEtat = 'Import Oura lancé à ' + heure(Date.now()) + ', résultat dans environ une minute.';
+        statut(dernierStatut);
+        [75, 150].forEach((sec) => setTimeout(synchroniser, sec * 1000));
+        return true;
+      }
+      ouraEtat = r.status === 403 || r.status === 404
+        ? 'Import Oura immédiat impossible : la clé n’a pas la permission « Actions : Read and write ».'
+        : 'Import Oura non lancé (GitHub a répondu ' + r.status + ').';
+    } catch (e) { ouraEtat = 'Import Oura non lancé (pas de réseau).'; }
+    statut(dernierStatut);
+    return false;
+  }
+
   /* ---------- Synchronisation ---------- */
   let enCours = false, encore = false, minuteur = null, dernierStatut = 'ok', derniereErreur = '';
   function planifier() { clearTimeout(minuteur); minuteur = setTimeout(synchroniser, 700); }
@@ -197,6 +229,7 @@
       pret = true;
       rafraichir();
       statut(ops.length ? 'attente' : 'ok');
+      lancerImportOura(false);
     } catch (e) {
       derniereErreur = e && e.message ? e.message : String(e);
       const horsLigne = navigator.onLine === false || /Failed to fetch|NetworkError|Load failed/i.test(derniereErreur);
@@ -234,6 +267,7 @@
       if (s === 'erreur') txt += ' ' + derniereErreur;
       if (s === 'sansjeton') txt = 'Ce téléphone n’est pas encore relié à ton dépôt de données. Ce que tu saisis est gardé ici en attendant.';
       if (s === 'horsligne') txt += ' Tout sera envoyé au retour du réseau.';
+      if (ouraEtat && s !== 'sansjeton') txt += ' ' + ouraEtat;
       r.textContent = txt;
     }
   }
@@ -293,6 +327,8 @@
     });
     const s = document.getElementById('reg-synchro');
     if (s) s.addEventListener('click', () => synchroniser());
+    const io = document.getElementById('reg-oura');
+    if (io) io.addEventListener('click', async () => { io.disabled = true; const ok = await lancerImportOura(true); dire(ok ? 'Import Oura lancé : les données arrivent dans environ une minute.' : ouraEtat, ok); io.disabled = false; });
     const x = document.getElementById('reg-export');
     if (x) x.addEventListener('click', () => exporter());
     const o = document.getElementById('reg-oublier');

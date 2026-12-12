@@ -1,6 +1,4 @@
 /* ---------- Dictée : repas et séances ---------- */
-window.scDureeHab = {'Pecs': 60, 'Dos': 45, 'Épaules': 45, 'Abdos': 30, 'Biceps': 30, 'Cardio / jambes': 60};
-window.scSeanceExtras = [];
 window.scDicteeInfo = {repas: '', seance: ''};
 
 const NB = {un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10};
@@ -74,7 +72,7 @@ function scParseRepas(texte) {
 
 const TYPES_DITS = [
   [/ pecs? | pectora/, 'Pecs'], [/ dos /, 'Dos'], [/ [eé]paules? /, 'Épaules'], [/ abdos?| abs | gainage /, 'Abdos'],
-  [/ biceps | bras /, 'Biceps'], [/ cardio| jambes? | legs? | squats? /, 'Cardio / jambes'],
+  [/ biceps | bras /, 'Biceps'], [/ triceps /, 'Triceps'], [/ jambes? | legs? | squats? | cuisses? /, 'Jambes'], [/ cardio/, 'Cardio'],
   [/ course | courir | couru | footing | jogging | run | running /, 'Course'], [/ surf/, 'Surf'], [/ marche | rando/, 'Marche'],
   [/ v[eé]lo | cycl/, 'Vélo'], [/ mobilit| [eé]tirements? | stretching | yoga /, 'Mobilité']];
 
@@ -154,26 +152,34 @@ function scRemplirRepas(texte) {
 
 function scRemplirSeance(texte) {
   const r = scParseSeance(texte);
-  scOuvreForm('form-seance');
-  document.querySelectorAll('#form-seance').forEach((f) => { const j = f.elements.namedItem('jour'); if (j) j.value = r.date; });
+  // Une ligne d'exercice par groupe ou activité reconnue
+  const CARDIO = {'Course': 'Course', 'Vélo': 'Vélo', 'Marche': 'Marche rapide', 'Surf': 'Surf', 'Mobilité': 'Mobilité / étirements'};
+  const lignes = [];
+  r.types.forEach((t) => {
+    if (CARDIO[t] || t === 'Cardio') {
+      const ex = CARDIO[t] || (scExosDuGroupe('Cardio').recents[0] || 'Course');
+      lignes.push({groupe: 'Cardio', exercice: ex, minutes: r.duree, km: r.distance});
+    } else if (GROUPES_MUSCU.includes(t)) {
+      const {recents, autres} = scExosDuGroupe(t);
+      const ex = recents[0] || autres[0];
+      const d = scDernierePerf(ex);
+      lignes.push(Object.assign({groupe: t, exercice: ex}, scFusion(scDefaut(t, ex), d)));
+    }
+  });
+  if (lignes.length) scChargerSeance(lignes, {date: r.date, defiler: false});
+  else document.querySelectorAll('#form-seance').forEach((f) => { const j = f.elements.namedItem('jour'); if (j) j.value = r.date; });
   scChamp('form-seance', 'heure', r.heure || '');
-  if (r.types.length) scChamp('form-seance', 'type', r.types[0]);
-  scChamp('form-seance', 'duree_min', r.duree);
+  scChamp('form-seance', 'duree_min', lignes.some((l) => l.groupe !== 'Cardio') ? r.duree : '');
   scChamp('form-seance', 'rpe', r.rpe);
-  scChamp('form-seance', 'distance_km', r.distance);
   scChamp('form-seance', 'kcal', r.kcal);
   scChamp('form-seance', 'statut', r.statut);
   scChamp('form-seance', 'notes', r.notes);
-  scSeanceExtras = r.types.slice(1);
   if (!r.types.length) {
-    scDicteeInfo.seance = 'Je n’ai pas reconnu le type de séance. Exemple : « demain 18 h pecs et biceps » ou « course 6 km 30 minutes ».';
+    scDicteeInfo.seance = 'Je n’ai pas reconnu le type de séance. Exemple : « demain 18 h pecs et triceps » ou « course 6 km 30 minutes ».';
   } else {
     const quand = (r.date === scToday() ? 'aujourd’hui' : scDateJ(r.date)) + (r.heure ? ' à ' + r.heure : '');
-    const duree = r.duree ? (r.duree >= 60 ? Math.floor(r.duree / 60) + ' h' + (r.duree % 60 ? String(r.duree % 60).padStart(2, '0') : '') : r.duree + ' min') : 'durée habituelle';
-    scDicteeInfo.seance = 'Compris : ' + r.types.join(' + ') + ' · ' + quand + ' · ' + duree
-      + (r.distance ? ' · ' + scFmt(r.distance) + ' km' : '') + ' · ' + (r.statut === 'planifiee' ? 'planifiée' : 'faite')
-      + (r.types.length > 1 ? '. ' + r.types.slice(1).join(' et ') + ' seront ajoutés aussi, avec leur durée habituelle' : '')
-      + '. Vérifie puis touche « Enregistrer ».';
+    scDicteeInfo.seance = 'Compris : ' + r.types.join(' + ') + ' · ' + quand + ' · ' + (r.statut === 'planifiee' ? 'planifiée' : 'faite')
+      + '. J’ai mis un exercice par groupe, avec tes dernières charges : change l’exercice, ajoute-en avec « + Ajouter un exercice », puis « Enregistrer ».';
   }
   dash.draw('dictee-seance-info');
 }

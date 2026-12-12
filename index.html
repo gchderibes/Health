@@ -311,31 +311,37 @@
 
     <details class="sc-card sc-saisie" id="saisie-seance">
       <summary class="sc-h">Ajouter ou planifier une séance</summary>
-      <p class="sc-sub">Une date future est enregistrée comme séance planifiée. Durée vide : ta durée habituelle (pecs et cardio 1 h, dos et épaules 45 min, abdos et biceps 30 min). Kcal vides : estimées d’après le type, la durée et ton poids.</p>
+      <p class="sc-sub">Une ligne par exercice : groupe, exercice (les plus récents en premier), séries, répétitions et charge. La séance suggérée s’affiche en transparence : touche une ligne pour la garder, ou retire-la avec ×. Une date future enregistre une séance planifiée. Durée vide : 10 min par exercice, plus le cardio.</p>
       <div class="sc-dictee">
-        <input type="text" class="sc-dictee-input" id="dictee-seance-texte" placeholder="« demain 18 h pecs et biceps »" autocomplete="off" enterkeyhint="done" aria-label="Phrase à dicter ou à écrire pour la séance">
+        <input type="text" class="sc-dictee-input" id="dictee-seance-texte" placeholder="« pecs et triceps », « course 6 km 30 min »" autocomplete="off" enterkeyhint="done" aria-label="Phrase à dicter ou à écrire pour la séance">
         <button type="button" class="sc-btn-sm sc-micro" id="dictee-seance-micro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Dicter</button>
         <button type="button" class="sc-btn-sm" id="dictee-seance-remplir">Remplir</button>
       </div>
       <p class="sc-msg" id="dictee-seance-ecoute" hidden>Je t’écoute…</p>
       <p class="sc-msg sc-sub" id="dictee-seance-indispo" hidden>La dictée directe n’est pas disponible ici. Touche le champ ci-dessus, puis le micro du clavier de l’iPhone, et termine par « Remplir ».</p>
       <p class="sc-dictee-info" data-draw="dictee-seance-info"></p>
-      <form class="sc-form" id="form-seance" novalidate>
-        <label class="sc-field">Date<input type="date" name="jour" min="2026-01-01" max="2035-12-31" required></label>
-        <label class="sc-field">Heure<input type="time" name="heure"></label>
-        <label class="sc-field">Type<select class="dash-select" name="type">
-          <option>Pecs</option><option>Dos</option><option>Épaules</option><option>Abdos</option><option>Biceps</option><option>Cardio / jambes</option><option>Course</option><option>Surf</option><option>Marche</option><option>Vélo</option><option>Mobilité</option><option>Autre</option>
-        </select></label>
-        <label class="sc-field">Durée (min)<input type="text" inputmode="numeric" name="duree_min" placeholder="60" autocomplete="off"></label>
-        <label class="sc-field">Intensité ressentie (1-10)<input type="text" inputmode="numeric" name="rpe" placeholder="7" autocomplete="off"></label>
-        <label class="sc-field">Distance (km)<input type="text" inputmode="decimal" name="distance_km" placeholder="course" autocomplete="off"></label>
-        <label class="sc-field">Kcal (facultatif)<input type="text" inputmode="numeric" name="kcal" autocomplete="off"></label>
-        <label class="sc-field">Statut<select class="dash-select" name="statut"><option value="faite">Faite</option><option value="planifiee">Planifiée</option></select></label>
-        <label class="sc-field sc-wide">Notes<input type="text" name="notes" maxlength="200" placeholder="ex. DC 102,5 kg 5×5" autocomplete="off"></label>
-        <button type="submit" class="sc-btn">Enregistrer</button>
+      <div class="sc-sugg" id="seance-sug" hidden>
+        <p class="sc-sugg-titre" id="seance-sug-titre"></p>
+        <p class="sc-sub" id="seance-sug-raison"></p>
+        <button type="button" class="sc-btn-sm" id="seance-sug-ok">Je fais cette séance</button>
+      </div>
+      <span data-draw="seance-suggestion" hidden></span>
+      <form id="form-seance" novalidate>
+        <div class="sc-exos" id="seance-exos"></div>
+        <button type="button" class="sc-btn-sm sc-ajout-exo" id="seance-ajouter-exo">+ Ajouter un exercice</button>
+        <div class="sc-form">
+          <label class="sc-field">Date<input type="date" name="jour" min="2026-01-01" max="2035-12-31" required></label>
+          <label class="sc-field">Heure<input type="time" name="heure"></label>
+          <label class="sc-field">Durée (min)<input type="text" inputmode="numeric" name="duree_min" placeholder="auto" autocomplete="off"></label>
+          <label class="sc-field">Intensité ressentie (1-10)<input type="text" inputmode="numeric" name="rpe" placeholder="7" autocomplete="off"></label>
+          <label class="sc-field">Kcal (facultatif)<input type="text" inputmode="numeric" name="kcal" autocomplete="off"></label>
+          <label class="sc-field">Statut<select class="dash-select" name="statut"><option value="faite">Faite</option><option value="planifiee">Planifiée</option></select></label>
+          <label class="sc-field sc-wide">Notes<input type="text" name="notes" maxlength="200" placeholder="facultatif" autocomplete="off"></label>
+          <button type="submit" class="sc-btn">Enregistrer</button>
+        </div>
       </form>
       <p class="sc-msg sc-ok" id="seance-ok" hidden>Séance enregistrée.</p>
-      <p class="sc-msg sc-err" id="seance-bad" hidden>Vérifie la saisie : durée entre 5 et 600 min, intensité entre 1 et 10, distance entre 0 et 100 km, kcal entre 0 et 3 000.</p>
+      <p class="sc-msg sc-err" id="seance-bad" hidden>Vérifie la saisie.</p>
       <p class="sc-msg sc-err" id="seance-fail" hidden>La séance n’a pas été enregistrée.</p>
     </details>
 
@@ -359,6 +365,19 @@
       <p class="sc-msg sc-err" id="seance-maj-fail" hidden>La modification n’a pas été enregistrée.</p>
     </div>
 
+    <div id="seances-volume">
+      <h2 class="sc-h">Séries par groupe sur 7 jours</h2>
+      <div class="sc-card" data-draw="volume-groupes"></div>
+    </div>
+
+    <div id="seances-progression">
+      <h2 class="sc-h">Progression par exercice</h2>
+      <label class="sc-field sc-prog-choix">Exercice<select class="dash-select" data-draw="prog-choix"></select></label>
+      <div class="sc-legend"><span><span class="sc-sw" data-sw="0"></span>Charge</span><span><span class="sc-sw" data-sw="1"></span>1RM estimé (charge × (1 + reps / 30))</span></div>
+      <div class="sc-chart dash-skeleton" data-draw="ch-prog"></div>
+      <p class="sc-sub" data-draw="prog-resume"></p>
+    </div>
+
     <div id="seances-detail-mois">
       <h2 class="sc-h">Détail par mois</h2>
       <div class="sc-tablewrap">
@@ -371,12 +390,7 @@
 
     <div id="historique-seances">
       <h2 class="sc-h">Séances faites</h2>
-      <div class="sc-tablewrap">
-        <table class="sc-table">
-          <thead><tr><th>Date</th><th class="sc-txt">Type</th><th>Durée (min)</th><th>Intensité</th><th>Distance (km)</th><th>Kcal</th><th class="sc-txt">Notes</th></tr></thead>
-          <tbody data-draw="tbl-seances"></tbody>
-        </table>
-      </div>
+      <ul class="sc-list" data-draw="seances-liste"></ul>
     </div>
   </section>
 
@@ -517,6 +531,7 @@
 <script src="js/forms.js"></script>
 <script src="js/aliments.js"></script>
 <script src="js/visuel.js"></script>
+<script src="js/seance.js"></script>
 <script src="js/dictee.js"></script>
 <script>window.sante.demarrer();</script>
 </body>

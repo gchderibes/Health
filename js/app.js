@@ -110,10 +110,14 @@ dash.calc('seances_c', {
   title: 'Séances avec kcal',
   description: 'Toutes les séances, faites ou planifiées. Sans kcal saisies : course = 1 kcal par kg et par km, sinon intensité type (MET) × poids × durée.',
   fn: (seances, mesures) => {
-    const MET = {'Pecs': 5, 'Dos': 5, 'Épaules': 5, 'Abdos': 4, 'Biceps': 5, 'Cardio / jambes': 6, 'Pecs + biceps': 5, 'Dos + abdos': 5, 'Mixte': 5, 'Jambes': 5.5, 'Course': 10, 'Surf': 3.5, 'Marche': 4, 'Vélo': 7, 'Mobilité': 2.5, 'Autre': 5};
+    const MET = {'Pecs': 5, 'Dos': 5, 'Épaules': 5, 'Abdos': 4, 'Biceps': 5, 'Triceps': 5, 'Cardio / jambes': 6, 'Pecs + biceps': 5, 'Dos + abdos': 5, 'Mixte': 5, 'Jambes': 5.5, 'Cardio': 7, 'Course': 10, 'Surf': 3.5, 'Marche': 4, 'Vélo': 7, 'Mobilité': 2.5, 'Autre': 5};
+    // Groupes travaillés : liste des exercices (séances mixtes) ou type (anciennes séances)
+    const ANCIENS = {'Pecs + biceps': ['Pecs', 'Biceps'], 'Dos + abdos': ['Dos', 'Abdos'], 'Course': ['Cardio'], 'Vélo': ['Cardio'], 'Marche': ['Cardio'], 'Surf': ['Cardio'], 'Mobilité': [], 'Autre': [], 'Mixte': []};
     const poidsAu = (d) => { let p = null; (mesures || []).forEach((m) => { if (m.date <= d) p = m.poids; }); return p ?? (mesures && mesures.length ? mesures[0].poids : 79); };
     return seances.map((r) => {
-      const type = MET[r.type] ? String(r.type) : 'Autre';
+      const exercices = Array.isArray(r.exercices) ? r.exercices.filter((e) => e && e.exercice) : [];
+      const groupes = exercices.length ? [...new Set(exercices.map((e) => String(e.groupe || 'Autre')))] : (ANCIENS[r.type] || [String(r.type || 'Autre')]);
+      const type = exercices.length ? (groupes.length === 1 && MET[groupes[0]] ? groupes[0] : 'Mixte') : (MET[r.type] ? String(r.type) : 'Autre');
       const date = String(r.date || '');
       const duree = scN(r.duree_min), dist = scN(r.distance_km), saisi = scN(r.kcal), p = poidsAu(date);
       let kcal = null;
@@ -122,7 +126,8 @@ dash.calc('seances_c', {
       else if (duree != null) kcal = Math.round(MET[type] * p * duree / 60);
       const statut = ['faite', 'planifiee', 'annulee'].includes(r.statut) ? r.statut : 'faite';
       return {id: String(r.id), date, heure: String(r.heure || ''), type, duree_min: duree, rpe: scN(r.rpe), distance_km: dist,
-        kcal, kcal_source: saisi != null ? 'Saisie' : (kcal != null ? 'Estimation' : ''), statut, notes: String(r.notes || '')};
+        kcal, kcal_source: saisi != null ? 'Saisie' : (kcal != null ? 'Estimation' : ''), statut, notes: String(r.notes || ''),
+        exercices, groupes, label: exercices.length ? groupes.join(' + ') : type, n_groupes: Math.max(1, groupes.length)};
     }).filter((r) => scISO.test(r.date)).sort((a, b) => ((a.date + a.heure) < (b.date + b.heure) ? -1 : 1));
   }
 });
@@ -147,14 +152,14 @@ dash.calc('par_mois', {
   description: 'Séances faites par groupe musculaire et par mois : le détail jour par jour quand il existe, sinon le résumé du mois saisi.',
   fn: (seances_c, seances_mois) => {
     const G = {'Pecs': 'pecs', 'Pecs + biceps': 'pecs', 'Dos': 'dos', 'Dos + abdos': 'dos', 'Épaules': 'epaules', 'Abdos': 'abdos', 'Biceps': 'biceps',
-      'Cardio / jambes': 'cardio_jambes', 'Jambes': 'cardio_jambes', 'Course': 'cardio_jambes', 'Vélo': 'cardio_jambes'};
+      'Cardio / jambes': 'cardio_jambes', 'Jambes': 'cardio_jambes', 'Cardio': 'cardio_jambes', 'Course': 'cardio_jambes', 'Vélo': 'cardio_jambes'};
     const K = ['pecs', 'dos', 'epaules', 'abdos', 'cardio_jambes', 'biceps', 'autres'];
     const M = {};
     (seances_c || []).filter((s) => s.statut === 'faite').forEach((s) => {
       const m = s.date.slice(0, 7);
       const r = M[m] || (M[m] = {mois: m, source: 'Détail par jour', jours: new Set(), total: null});
       K.forEach((k) => { if (r[k] == null) r[k] = 0; });
-      r[G[s.type] || 'autres']++;
+      (s.exercices.length ? s.groupes : [s.type]).forEach((g) => { r[G[g] || 'autres']++; });
       r.jours.add(s.date);
     });
     (seances_mois || []).forEach((d) => {
@@ -205,7 +210,7 @@ dash.calc('jours', {
       if (r.alcool != null) { t.alcool += r.alcool; t.a = true; }
     });
     (oura_j || []).forEach((r) => { O[r.date] = r; });
-    (seances_c || []).filter((s) => s.statut === 'faite').forEach((s) => { S[s.date] = (S[s.date] || 0) + (s.kcal || 0); NS[s.date] = (NS[s.date] || 0) + 1; });
+    (seances_c || []).filter((s) => s.statut === 'faite').forEach((s) => { S[s.date] = (S[s.date] || 0) + (s.kcal || 0); NS[s.date] = (NS[s.date] || 0) + s.n_groupes; });
     const bmrAu = (d) => { let b = null; (mesures || []).forEach((m) => { if (m.date <= d && isFinite(m.metabolisme)) b = m.metabolisme; }); return b ?? (mesures && mesures.length ? mesures[0].metabolisme : 1760); };
     const dates = [...new Set([...Object.keys(J), ...Object.keys(O), ...Object.keys(R)])].sort();
     return dates.map((d) => {
@@ -256,7 +261,7 @@ dash.calc('semaines', {
     (jours || []).forEach((j) => { const w = get(j.date); if (j.bilan != null && j.date < today) w.b.push(j.bilan); if (j.proteines != null && j.date < today) w.p.push(j.proteines); if (j.alcool != null) w.a.push(j.alcool); });
     (mesures || []).forEach((m) => get(m.date).pm.push(m.poids));
     (oura_j || []).forEach((o) => { const w = get(o.date); if (o.sommeil_h != null) w.s.push(o.sommeil_h); if (o.hrv != null) w.h.push(o.hrv); if (o.fc_repos != null) w.f.push(o.fc_repos); if (o.pas != null) w.n.push(o.pas); });
-    (seances_c || []).forEach((s) => { if (s.statut === 'annulee') return; const w = get(s.date); w.prevues++; if (s.statut === 'faite') w.faites++; });
+    (seances_c || []).forEach((s) => { if (s.statut === 'annulee') return; const w = get(s.date); w.prevues += s.n_groupes; if (s.statut === 'faite') w.faites += s.n_groupes; });
     const moy = (a, d) => (a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length * 10 ** d) / 10 ** d : null);
     const som = (a) => (a.length ? Math.round(a.reduce((x, y) => x + y, 0) * 10) / 10 : null);
     return Object.values(W).filter((w) => w.semaine <= cur).sort((a, b) => (a.semaine < b.semaine ? -1 : 1)).slice(-12).map((w) => {
@@ -694,9 +699,6 @@ scTable('tbl-semaines', 'semaines', 'semaine', [
 scTable('tbl-oura', 'oura_j', 'date', [
   {f: (r) => scDate(r.date)}, {f: (r) => f1(r.sommeil_h)}, {f: (r) => f0(r.score_sommeil)}, {f: (r) => f0(r.readiness)}, {f: (r) => f0(r.hrv)},
   {f: (r) => f0(r.fc_repos)}, {f: (r) => f0(r.pas)}, {f: (r) => f0(r.kcal_totales)}, {f: (r) => s1(r.temp_ecart)}], {reverse: true, limit: 21, empty: 'Aucune nuit enregistrée pour l’instant.'});
-scTable('tbl-seances', 'faites', 'id', [
-  {f: (r) => scDateJ(r.date)}, {f: (r) => r.type, txt: true}, {f: (r) => f0(r.duree_min)}, {f: (r) => f0(r.rpe)},
-  {f: (r) => f1(r.distance_km)}, {f: (r) => f0(r.kcal)}, {f: (r) => r.notes || '', txt: true}], {empty: 'Aucune séance enregistrée pour l’instant.'});
 scTable('tbl-jours', 'jours', 'date', [
   {f: (r) => scDate(r.date)}, {f: (r) => f0(r.kcal_mangees)}, {f: (r) => f0(r.kcal_depensees)}, {f: (r) => r.depense_source || '—', txt: true},
   {f: (r) => s0(r.bilan)}, {f: (r) => f0(r.proteines)}, {f: (r) => fA(r.alcool)}, {f: (r) => f0(r.seances)}], {reverse: true, limit: 21, empty: 'Aucune journée saisie pour l’instant.'});
@@ -707,7 +709,8 @@ scTable('tbl-mois', 'par_mois', 'mois', [
 
 /* ---------- Listes de séances ---------- */
 function scSeanceTexte(s) {
-  const bits = [s.duree_min != null ? scFmt(s.duree_min, 0) + ' min' : '', s.distance_km != null ? scFmt(s.distance_km) + ' km' : '', s.notes].filter(Boolean);
+  const bits = [s.duree_min != null ? scFmt(s.duree_min, 0) + ' min' : '', s.distance_km != null ? scFmt(s.distance_km) + ' km' : '',
+    s.exercices && s.exercices.length ? s.exercices.map((e) => e.exercice).join(', ') : '', s.notes].filter(Boolean);
   return bits.join(' · ');
 }
 async function scMaj(id, op) {
@@ -730,7 +733,7 @@ function scListe(name, withActions) {
     ul.replaceChildren(...m.data.map((s) => {
       const l = document.createElement('li'); l.className = 'sc-item';
       const main = document.createElement('div'); main.className = 'sc-item-main';
-      const t = document.createElement('strong'); t.textContent = scDateJ(s.date) + (s.heure ? ' · ' + s.heure : '') + ' — ' + s.type;
+      const t = document.createElement('strong'); t.textContent = scDateJ(s.date) + (s.heure ? ' · ' + s.heure : '') + ' — ' + s.label;
       const meta = document.createElement('span'); meta.className = 'sc-item-meta'; meta.textContent = scSeanceTexte(s);
       main.append(t, meta); l.appendChild(main);
       if (withActions) {
@@ -773,7 +776,7 @@ dash.draw('cal', (grid) => {
     (byDay[d] || []).forEach((s) => {
       const chip = document.createElement('span');
       chip.className = 'sc-chip sc-chip-' + s.statut;
-      chip.textContent = (s.heure ? s.heure.slice(0, 5) + ' ' : '') + s.type;
+      chip.textContent = (s.heure ? s.heure.slice(0, 5) + ' ' : '') + s.label;
       c.appendChild(chip);
     });
     c.addEventListener('click', () => {

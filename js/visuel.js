@@ -39,7 +39,7 @@ dash.calc('score_semaine', {
       }
     }
     // Séances faites
-    const n = (seances_c || []).filter((s) => s.statut === 'faite' && dans(s.date)).length;
+    const n = (seances_c || []).filter((s) => s.statut === 'faite' && dans(s.date)).reduce((t, s) => t + s.n_groupes, 0);
     comp.seances = {valeur: n, score: borne(n / SCORE.seances_semaine, 0, 1) * 10};
     // Déficit cumulé sur les jours saisis
     const j = (jours || []).filter((x) => x.bilan != null && dans(x.date));
@@ -62,10 +62,10 @@ dash.calc('score_semaine', {
 
 /* ---------- Données de la synthèse et recommandation du jour ---------- */
 dash.calc('synthese', {
-  inputs: ['oura_j', 'score_semaine', 'seances_c', 'jours', 'mesures'],
+  inputs: ['oura_j', 'score_semaine', 'seances_c', 'jours', 'mesures', 'suggestion'],
   title: 'Synthèse du jour',
   description: 'Préparation Oura, sommeil, séances du mois, et le texte « à retenir / pour aujourd’hui » calculé par règles.',
-  fn: (oura_j, score_semaine, seances_c, jours, mesures) => {
+  fn: (oura_j, score_semaine, seances_c, jours, mesures, suggestion) => {
     const today = scToday(), hier = scAdd(today, -1);
     const o = oura_j || [];
     const derniere = (champ) => { for (let i = o.length - 1; i >= 0; i--) if (o[i][champ] != null) return o[i]; return null; };
@@ -79,7 +79,7 @@ dash.calc('synthese', {
     const sc = (score_semaine || [])[0] || {};
     const faites = (seances_c || []).filter((s) => s.statut === 'faite');
     const mois = today.slice(0, 7);
-    const seancesMois = faites.filter((s) => s.date.slice(0, 7) === mois).length;
+    const seancesMois = faites.filter((s) => s.date.slice(0, 7) === mois).reduce((t, s) => t + s.n_groupes, 0);
     const aujourdHui = faites.filter((s) => s.date === today);
 
     // Jours d'entraînement d'affilée jusqu'à hier
@@ -87,12 +87,10 @@ dash.calc('synthese', {
     let affilee = 0;
     for (let d = hier; joursSeance.has(d); d = scAdd(d, -1)) affilee++;
 
-    // Groupe le moins travaillé récemment
-    const GROUPES = ['Pecs', 'Dos', 'Épaules', 'Cardio / jambes', 'Biceps'];
-    const derniereFois = {};
-    faites.forEach((s) => { derniereFois[s.type] = s.date; });
-    const groupe = GROUPES.slice().sort((a, b) => (derniereFois[a] || '') < (derniereFois[b] || '') ? -1 : 1)[0];
-    const ilYa = derniereFois[groupe] ? Math.round((Date.parse(today) - Date.parse(derniereFois[groupe])) / 864e5) : null;
+    // Séance suggérée (même logique que la saisie de l'onglet Séances)
+    const sug = (suggestion || [])[0] || {};
+    const groupe = sug.titre || 'le groupe le moins travaillé';
+    const ilYa = sug.ilYa ?? null;
 
     // Protéines et alcool
     const j7 = (jours || []).filter((x) => x.date >= scAdd(today, -7) && x.date <= hier);
@@ -124,7 +122,7 @@ dash.calc('synthese', {
     // Pour aujourd'hui
     const reco = [];
     if (aujourdHui.length) {
-      reco.push('Séance du jour faite (' + aujourdHui.map((s) => s.type).join(' + ') + ') : priorité à la récupération, protéines et sommeil.');
+      reco.push('Séance du jour faite (' + aujourdHui.map((s) => s.label).join(' + ') + ') : priorité à la récupération, protéines et sommeil.');
     } else if (R != null && R < 60) {
       reco.push('Repos aujourd’hui, ou marche tranquille : le corps n’a pas récupéré.');
     } else if (R != null && R >= 85 && affilee >= 4 && affilee < 6) {

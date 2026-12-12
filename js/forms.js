@@ -81,31 +81,7 @@ scFormulaire('form-journal', 'journal', (g, d) => {
   return compact({date: d, kcal_mangees: r0(v.kcal_mangees), proteines: r0(v.proteines), alcool: r1(v.alcool), kcal_depensees: r0(v.kcal_depensees)});
 }, (db, row, d) => db.doc('data/sante/journal/' + d).set(row), ['kcal_mangees', 'proteines', 'alcool', 'kcal_depensees']);
 
-// Séance : faite ou planifiée
-scFormulaire('form-seance', 'seance', (g, d) => {
-  const v = {duree_min: scParse(g('duree_min')), rpe: scParse(g('rpe')), distance_km: scParse(g('distance_km')), kcal: scParse(g('kcal'))};
-  if (!(scOk(v.duree_min, 5, 600) && scOk(v.rpe, 1, 10) && scOk(v.distance_km, 0, 100) && scOk(v.kcal, 0, 3000))) return null;
-  const heure = String(g('heure') || '');
-  const type = String(g('type') || 'Autre');
-  // Durée habituelle quand le champ est vide
-  const DUREE = {'Pecs': 60, 'Dos': 45, 'Épaules': 45, 'Abdos': 30, 'Biceps': 30, 'Cardio / jambes': 60};
-  if (v.duree_min === undefined && DUREE[type]) v.duree_min = DUREE[type];
-  return compact({date: d, heure: /^\d{2}:\d{2}$/.test(heure) ? heure : undefined, type,
-    duree_min: r0(v.duree_min), rpe: r0(v.rpe), distance_km: r1(v.distance_km), kcal: r0(v.kcal),
-    statut: g('statut') === 'planifiee' ? 'planifiee' : 'faite', notes: String(g('notes') || '').slice(0, 200) || undefined});
-}, async (db, row) => {
-  await db.collection('data/sante/seances').add(row);
-  // Groupes supplémentaires reconnus par la dictée (ex. « pecs et biceps »)
-  const extras = (window.scSeanceExtras || []).filter((t) => t !== row.type);
-  for (const t of extras) {
-    const r2 = {...row, type: t};
-    delete r2.kcal; delete r2.rpe; delete r2.distance_km;
-    if (window.scDureeHab && window.scDureeHab[t]) r2.duree_min = window.scDureeHab[t]; else delete r2.duree_min;
-    await db.collection('data/sante/seances').add(r2);
-  }
-  window.scSeanceExtras = [];
-  if (window.scDicteeInfo) { window.scDicteeInfo.seance = ''; dash.draw('dictee-seance-info'); }
-}, ['duree_min', 'rpe', 'distance_km', 'kcal', 'notes', 'heure']);
+// Séance : voir seance.js (saisie par exercices)
 
 // Repas : un ajout à chaque prise
 const scHeureParis = () => new Date().toLocaleTimeString('fr-FR', {timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit'});

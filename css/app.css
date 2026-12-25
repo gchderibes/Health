@@ -201,3 +201,15 @@ body{background:transparent;}
 .sc-vol-plein.sc-vol-ok{background:var(--color-ok);}
 .sc-vol-val{text-align:right;color:var(--color-fg-muted);font-variant-numeric:tabular-nums;}
 .sc-prog-choix{max-width:420px;margin:0 0 8px;}
+
+/* ---------- En-tête : bouton fond d'écran ---------- */
+.sc-top-boutons{display:flex;align-items:center;gap:6px;flex:0 0 auto;margin-top:4px;}
+.sc-top-boutons .sc-sync{margin-top:0;}
+.sc-icone-btn{width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;
+  color:var(--color-fg-muted);background:var(--color-panel);border:1px solid var(--color-border-line);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);}
+.sc-icone-btn svg{width:17px;height:17px;}
+.sc-dlg-fond{margin-top:6px;padding-top:0;border-top:0;}
+.sc-dlg-actions .sc-btn-sm:disabled{opacity:.45;}
+/* Sélecteur de période au-dessus des graphiques */
+.sc-chart{margin-top:0;}
+.sc-filtre .sc-btn-sm{padding:5px 12px;font-size:12px;}

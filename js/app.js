@@ -1,5 +1,5 @@
 /* ---------- Objectifs (repères fixés) ---------- */
-window.OBJ = {gras15: 15, gras10: 10, kcal_cible: 2350, deficit: 500, proteines: 160, pas: 10000, sommeil: 7.5, facteur_activite: 1.4, kcal_par_kg: 7700, muscle: 35};
+window.OBJ = {gras15: 15, gras10: 10, kcal_cible: 2350, deficit: 500, proteines: 160, pas: 10000, sommeil: 7.5, facteur_activite: 1.4, kcal_par_kg: 7700, muscle: 35, surplus_defaut: 500};
 
 /* ---------- Outils ---------- */
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -199,7 +199,7 @@ dash.calc('repas_recents', {
 dash.calc('jours', {
   inputs: ['journal', 'repas_c', 'oura_j', 'seances_c', 'mesures'],
   title: 'Bilan calorique par jour',
-  description: 'Somme des repas du jour moins la dépense. Dépense : saisie si elle existe, sinon kcal totales Oura, sinon métabolisme × facteur d’activité + séances du jour.',
+  description: 'Somme des repas du jour (ou correction saisie) moins la dépense. Dépense : saisie si elle existe, sinon kcal totales Oura, sinon métabolisme × facteur d’activité + séances du jour. Jour passé sans repas : dépense mesurée (ou moyenne des 7 jours précédents) et mangé = dépense + 500 kcal par défaut.',
   fn: (journal, repas_c, oura_j, seances_c, mesures) => {
     const J = {}, O = {}, S = {}, NS = {}, R = {};
     journal.forEach((r) => { const d = String(r.date || r.id); if (scISO.test(d)) J[d] = r; });
@@ -212,10 +212,17 @@ dash.calc('jours', {
     (oura_j || []).forEach((r) => { O[r.date] = r; });
     (seances_c || []).filter((s) => s.statut === 'faite').forEach((s) => { S[s.date] = (S[s.date] || 0) + (s.kcal || 0); NS[s.date] = (NS[s.date] || 0) + s.n_groupes; });
     const bmrAu = (d) => { let b = null; (mesures || []).forEach((m) => { if (m.date <= d && isFinite(m.metabolisme)) b = m.metabolisme; }); return b ?? (mesures && mesures.length ? mesures[0].metabolisme : 1760); };
-    const dates = [...new Set([...Object.keys(J), ...Object.keys(O), ...Object.keys(R)])].sort();
-    return dates.map((d) => {
+    const today = scToday(), hier = scAdd(today, -1);
+    // Début du suivi alimentaire : premier jour avec un repas ou une correction
+    const debuts = [...Object.keys(R), ...Object.keys(J).filter((d) => scN(J[d].kcal_mangees) != null)].sort();
+    const debut = debuts[0] || null;
+    const plage = [];
+    if (debut) for (let d = debut; d <= hier; d = scAdd(d, 1)) plage.push(d);
+    const dates = [...new Set([...Object.keys(J), ...Object.keys(O), ...Object.keys(R), ...plage])].sort();
+    const L = dates.map((d) => {
       const j = J[d] || {}, o = O[d] || {}, rr = R[d];
-      const mangees = rr ? Math.round(rr.kcal) : scN(j.kcal_mangees), saisie = scN(j.kcal_depensees);
+      // Une correction saisie (« Corriger une journée ») l'emporte sur la somme des repas
+      const mangees = scN(j.kcal_mangees) != null ? Math.round(scN(j.kcal_mangees)) : (rr ? Math.round(rr.kcal) : null), saisie = scN(j.kcal_depensees);
       let dep = null, src = '';
       if (saisie != null) { dep = Math.round(saisie); src = 'Saisie'; }
       else if (o.kcal_totales != null) { dep = Math.round(o.kcal_totales); src = 'Oura'; }
@@ -224,8 +231,21 @@ dash.calc('jours', {
         bilan: mangees != null && dep != null ? Math.round(mangees - dep) : null,
         proteines: rr && rr.p ? Math.round(rr.prot * 10) / 10 : scN(j.proteines),
         alcool: rr && rr.a ? Math.round(rr.alcool * 10) / 10 : scN(j.alcool),
-        repas: rr ? rr.n : 0, seances: NS[d] || 0};
+        repas: rr ? rr.n : 0, seances: NS[d] || 0, defaut: false};
     });
+    // Jours passés sans aucune saisie : valeurs par défaut (surplus de 500 kcal)
+    L.forEach((x) => {
+      if (x.kcal_mangees != null || !debut || x.date < debut || x.date >= today) return;
+      let dep = x.kcal_depensees, src = x.depense_source;
+      if (dep == null) {
+        const v = L.filter((y) => y.date < x.date && y.date >= scAdd(x.date, -7) && y.kcal_depensees != null && !y.defaut).map((y) => y.kcal_depensees);
+        dep = v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : Math.round(bmrAu(x.date) * OBJ.facteur_activite);
+        src = 'Moyenne 7 j';
+      }
+      Object.assign(x, {kcal_depensees: dep, kcal_mangees: dep + OBJ.surplus_defaut, bilan: OBJ.surplus_defaut,
+        depense_source: 'Par défaut · ' + src, defaut: true});
+    });
+    return L;
   }
 });
 
@@ -246,7 +266,7 @@ dash.calc('jour_dernier', {
   inputs: ['jours'],
   title: 'Dernier jour saisi',
   description: 'Le dernier jour où les kcal mangées ont été saisies.',
-  fn: (jours) => { const j = (jours || []).filter((r) => r.kcal_mangees != null); return j.length ? [j[j.length - 1]] : []; }
+  fn: (jours) => { const j = (jours || []).filter((r) => r.kcal_mangees != null && !r.defaut); return j.length ? [j[j.length - 1]] : []; }
 });
 
 dash.calc('semaines', {
@@ -501,7 +521,7 @@ window.scLine = function (el, rows, o) {
     if (P.length > 1) svg.append('path').datum(P).attr('fill', 'none').style('stroke', s.color).style('stroke-width', s.width || 2)
       .attr('d', d3.line().x((p) => x(p._d)).y((p) => y(p[s.key])));
     if (s.dots !== false) svg.append('g').selectAll('circle').data(P).join('circle')
-      .attr('cx', (p) => x(p._d)).attr('cy', (p) => y(p[s.key])).attr('r', s.dots === 'small' ? 2 : 3.5).style('fill', s.color);
+      .attr('cx', (p) => x(p._d)).attr('cy', (p) => y(p[s.key])).attr('r', s.dots === 'small' || P.length > 45 ? 1.8 : 3.5).style('fill', s.color);
   });
   const rule = svg.append('line').attr('y1', mT).attr('y2', mT + ih).style('stroke', 'var(--cds-chart-axis)').style('opacity', 0);
   const tip = scTip(el);
@@ -550,7 +570,7 @@ window.scBars = function (el, rows, o) {
   svg.append('g').selectAll('rect').data(rows).join('rect')
     .attr('x', (r) => x(r.date)).attr('width', x.bandwidth())
     .attr('y', (r) => Math.min(y(0), y(r[o.key]))).attr('height', (r) => Math.max(1, Math.abs(y(r[o.key]) - y(0))))
-    .style('fill', (r) => (r[o.key] <= 0 ? dash.colors[0] : 'var(--cds-chart-status-critical)'));
+    .style('fill', (r) => (o.couleur && o.couleur(r)) || (r[o.key] <= 0 ? dash.colors[0] : 'var(--cds-chart-status-critical)'));
   svg.append('line').attr('x1', mL).attr('x2', mL + iw).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--cds-chart-axis)');
   (o.refs || []).forEach((r) => scRef(svg, y, r, mL, iw));
   const tip = scTip(el);
@@ -564,6 +584,15 @@ window.scBars = function (el, rows, o) {
     .on('pointermove', show).on('pointerdown', show).on('pointerleave', () => tip.hide());
 };
 
+/* ---------- Période des graphiques : 7 jours, mois (30 j), année (365 j) ---------- */
+window.scPeriodes = {};
+window.PERIODE_DEFAUT = {'ch-pas': '7', 'ch-prog': 'annee'};
+window.scPeriode = (name) => scPeriodes[name] || PERIODE_DEFAUT[name] || 'mois';
+window.scFiltrePeriode = (name, rows) => {
+  const n = {7: 7, mois: 30, annee: 365}[scPeriode(name)] || 30;
+  const debut = scAdd(scToday(), -n);
+  return (rows || []).filter((r) => !r.date || r.date >= debut);
+};
 function scChart(name, src, build) {
   dash.draw(name, (el) => {
     const m = dash.data(src);
@@ -575,7 +604,7 @@ function scChart(name, src, build) {
       return;
     }
     if (m.status !== 'ok' || !m.data) { el.classList.remove('dash-skeleton'); el.textContent = '—'; return; }
-    build(el, m.data);
+    build(el, scFiltrePeriode(name, m.data));
   });
 }
 const C = (i) => dash.colors[i % dash.colors.length];
@@ -595,20 +624,21 @@ scChart('ch-muscle', 'mesures', (el, rows) => scLine(el, rows, {aria: 'Courbe du
   series: [{key: 'muscle', label: 'Masse musculaire', color: C(3), unit: '%'}]}));
 scChart('ch-taille', 'mensu', (el, rows) => scLine(el, rows.filter((r) => r.taille != null), {aria: 'Courbe du tour de taille',
   series: [{key: 'taille', label: 'Tour de taille', color: C(0), unit: 'cm'}]}));
-scChart('ch-sommeil', 'oura_j', (el, rows) => scLine(el, last(rows, 60), {aria: 'Courbe de la durée de sommeil', minPad: 0.5,
+scChart('ch-sommeil', 'oura_j', (el, rows) => scLine(el, rows, {aria: 'Courbe de la durée de sommeil', minPad: 0.5,
   series: [{key: 'sommeil_h', label: 'Sommeil', color: C(0), unit: 'h'}], refs: [{v: OBJ.sommeil, label: scFmt(OBJ.sommeil) + ' h'}]}));
-scChart('ch-scores', 'oura_j', (el, rows) => scLine(el, last(rows, 60), {aria: 'Courbes du score de sommeil et de la readiness', minPad: 3,
+scChart('ch-scores', 'oura_j', (el, rows) => scLine(el, rows, {aria: 'Courbes du score de sommeil et de la readiness', minPad: 3,
   series: [{key: 'score_sommeil', label: 'Score sommeil', color: C(0), dec: 0}, {key: 'readiness', label: 'Readiness', color: C(1), dec: 0}]}));
-scChart('ch-hrv', 'oura_j', (el, rows) => scLine(el, last(rows, 60), {aria: 'Courbe de la HRV', minPad: 3,
+scChart('ch-hrv', 'oura_j', (el, rows) => scLine(el, rows, {aria: 'Courbe de la HRV', minPad: 3,
   series: [{key: 'hrv', label: 'HRV', color: C(2), unit: 'ms', dec: 0}]}));
-scChart('ch-fc', 'oura_j', (el, rows) => scLine(el, last(rows, 60), {aria: 'Courbe de la fréquence cardiaque au repos', minPad: 2,
+scChart('ch-fc', 'oura_j', (el, rows) => scLine(el, rows, {aria: 'Courbe de la fréquence cardiaque au repos', minPad: 2,
   series: [{key: 'fc_repos', label: 'FC au repos', color: C(3), unit: 'bpm', dec: 0}]}));
-scChart('ch-bilan', 'jours', (el, rows) => scBars(el, last(rows.filter((r) => r.bilan != null), 30), {key: 'bilan', aria: 'Barres du bilan calorique par jour',
+scChart('ch-bilan', 'jours', (el, rows) => scBars(el, rows.filter((r) => r.bilan != null), {key: 'bilan', aria: 'Barres du bilan calorique par jour',
+  couleur: (r) => (r.defaut ? 'var(--cds-chart-muted)' : null),
   refs: [{v: -OBJ.deficit, label: 'Cible −' + scFmt(OBJ.deficit, 0)}],
   lines: (r) => [scDateJ(r.date), 'Bilan : ' + scSigned(r.bilan, 0) + ' kcal', 'Mangé : ' + scFmt(r.kcal_mangees, 0), 'Dépensé : ' + scFmt(r.kcal_depensees, 0) + ' (' + r.depense_source + ')']}));
-scChart('ch-kcal', 'jours', (el, rows) => scLine(el, last(rows.filter((r) => r.kcal_mangees != null), 30), {aria: 'Courbes des kcal mangées et dépensées', minPad: 100,
+scChart('ch-kcal', 'jours', (el, rows) => scLine(el, rows.filter((r) => r.kcal_mangees != null), {aria: 'Courbes des kcal mangées et dépensées', minPad: 100,
   series: [{key: 'kcal_mangees', label: 'Mangé', color: C(0), unit: 'kcal', dec: 0}, {key: 'kcal_depensees', label: 'Dépensé', color: C(1), unit: 'kcal', dec: 0}]}));
-scChart('ch-proteines', 'jours', (el, rows) => scLine(el, last(rows.filter((r) => r.proteines != null), 30), {aria: 'Courbe des protéines par jour', minPad: 10,
+scChart('ch-proteines', 'jours', (el, rows) => scLine(el, rows.filter((r) => r.proteines != null), {aria: 'Courbe des protéines par jour', minPad: 10,
   series: [{key: 'proteines', label: 'Protéines', color: C(2), unit: 'g', dec: 0}], refs: [{v: OBJ.proteines, label: scFmt(OBJ.proteines, 0) + ' g'}]}));
 
 /* ---------- Séances par mois (barres empilées) ---------- */
@@ -823,3 +853,22 @@ if (window.matchMedia && window.matchMedia('(min-width: 900px)').matches) {
 if (location.hash && location.hash.length > 1) scOuvre(decodeURIComponent(location.hash.slice(1)), false);
 window.addEventListener('beforeprint', () => { document.querySelectorAll('[data-tabpanel]').forEach((p) => { p.hidden = false; }); });
 window.addEventListener('afterprint', () => scOuvre(scTabCourant, false));
+
+/* ---------- Sélecteurs de période (créés devant chaque graphique daté) ---------- */
+document.querySelectorAll('.sc-chart[data-draw^="ch-"]').forEach((ch) => {
+  const name = ch.dataset.draw;
+  if (name === 'ch-mois') return; // séances par mois : déjà un graphique mensuel
+  const g = document.createElement('div');
+  g.className = 'sc-filtre'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Période');
+  [['7', '7 jours'], ['mois', 'Mois'], ['annee', 'Année']].forEach(([v, l]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'sc-btn-sm'; b.textContent = l; b.dataset.periode = v;
+    b.setAttribute('aria-pressed', scPeriode(name) === v ? 'true' : 'false');
+    b.addEventListener('click', () => {
+      scPeriodes[name] = v;
+      g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+      dash.draw(name);
+    });
+    g.append(b);
+  });
+  ch.before(g);
+});

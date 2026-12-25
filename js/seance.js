@@ -424,7 +424,7 @@ dash.draw('ch-prog', (el) => {
   const h = scHist().find((x) => x.exercice === scExoProg);
   if (!h) { el.replaceChildren(); el.classList.remove('dash-skeleton'); el.textContent = 'Les courbes apparaîtront dès que tu auras enregistré des charges.'; return; }
   const cardio = estCardio(h.groupe);
-  const rows = h.seances.filter((s) => (cardio ? s.minutes != null : s.charge != null)).map((s) => ({date: s.date, charge: s.charge, e1rm: s.e1rm != null ? Math.round(s.e1rm * 10) / 10 : null, minutes: s.minutes, km: s.km}));
+  const rows = scFiltrePeriode('ch-prog', h.seances.filter((s) => (cardio ? s.minutes != null : s.charge != null)).map((s) => ({date: s.date, charge: s.charge, e1rm: s.e1rm != null ? Math.round(s.e1rm * 10) / 10 : null, minutes: s.minutes, km: s.km})));
   if (cardio) scLine(el, rows, {aria: 'Durée par séance', minPad: 2, series: [{key: 'minutes', label: 'Durée', color: dash.colors[0], unit: 'min', dec: 0}]});
   else scLine(el, rows, {aria: 'Progression de la charge et du 1RM estimé', minPad: 2,
     series: [{key: 'charge', label: 'Charge', color: dash.colors[0], unit: 'kg'}, {key: 'e1rm', label: '1RM estimé', color: dash.colors[1], unit: 'kg', width: 2.5}]});

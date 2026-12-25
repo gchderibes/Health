@@ -23,7 +23,11 @@
   <header id="entete">
     <div class="sc-top">
       <h1 class="sc-title">Synthèse</h1>
-      <button type="button" class="sc-sync" id="sync" data-etat="encours" aria-label="Synchronisation et réglages"><span class="sc-sync-dot"></span><span id="sync-texte">…</span></button>
+      <div class="sc-top-boutons">
+        <button type="button" class="sc-icone-btn" id="btn-fond" aria-label="Changer le fond d’écran"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 9"/></svg></button>
+        <button type="button" class="sc-sync" id="sync" data-etat="encours" aria-label="Synchronisation et réglages"><span class="sc-sync-dot"></span><span id="sync-texte">…</span></button>
+      </div>
+      <input type="file" id="fichier-fond" accept="image/*" hidden>
     </div>
   </header>
 
@@ -293,11 +297,6 @@
   <section class="sc-section" id="seances" data-tabpanel role="tabpanel" hidden>
     <div id="seances-pas">
       <h2 class="sc-h">Pas par jour</h2>
-      <div class="sc-filtre" role="group" aria-label="Période">
-        <button type="button" class="sc-btn-sm" data-pas="7" aria-pressed="true">7 jours</button>
-        <button type="button" class="sc-btn-sm" data-pas="mois" aria-pressed="false">Mois</button>
-        <button type="button" class="sc-btn-sm" data-pas="annee" aria-pressed="false">Année</button>
-      </div>
       <p class="sc-sub">Objectif <span data-draw="obj-pas">—</span> pas. Journées terminées seulement. <span id="pas-moyenne"></span></p>
       <div class="sc-chart dash-skeleton" data-draw="ch-pas"></div>
     </div>
@@ -413,7 +412,7 @@
 
     <div id="graphique-bilan">
       <h2 class="sc-h">Bilan calorique par jour</h2>
-      <p class="sc-sub">Mangé moins dépensé, en kcal, sur 30 jours. Sous zéro : déficit. La ligne pointillée marque la cible.</p>
+      <p class="sc-sub">Mangé moins dépensé, en kcal. Sous zéro : déficit. La ligne pointillée marque la cible. Barres grises : jours sans repas saisis, comptés à +<span data-draw="obj-surplus_defaut">—</span> par défaut.</p>
       <div class="sc-chart dash-skeleton" data-draw="ch-bilan"></div>
     </div>
 
@@ -449,16 +448,18 @@
     </details>
 
     <details class="sc-card sc-saisie" id="saisie-journal">
-      <summary class="sc-h">Corriger la dépense d’une journée</summary>
-      <p class="sc-sub">Facultatif. Sans saisie, la dépense vient de l’Oura, ou d’une estimation tant que l’Oura n’est pas relié.</p>
+      <summary class="sc-h">Corriger une journée</summary>
+      <p class="sc-sub">Pour une journée sans repas saisis, ou pour remplacer un total. Un jour passé sans rien de saisi compte par défaut pour un surplus de <span data-draw="obj-surplus_defaut">—</span> kcal : dépense mesurée par l’Oura (sinon moyenne des 7 jours précédents) et kcal mangées = dépense + <span data-draw="obj-surplus_defaut">—</span>.</p>
+      <p class="sc-dictee-info" data-draw="journal-defauts"></p>
       <form class="sc-form" id="form-journal" novalidate>
         <label class="sc-field">Date<input type="date" name="jour" min="2026-01-01" max="2035-12-31" required></label>
+        <label class="sc-field">Kcal mangées<input type="text" inputmode="numeric" name="kcal_mangees" autocomplete="off"></label>
         <label class="sc-field">Kcal dépensées<input type="text" inputmode="numeric" name="kcal_depensees" autocomplete="off"></label>
         <button type="submit" class="sc-btn">Enregistrer</button>
       </form>
-      <p class="sc-msg sc-ok" id="journal-ok" hidden>Dépense enregistrée.</p>
-      <p class="sc-msg sc-err" id="journal-bad" hidden>Indique une dépense entre 1 000 et 8 000 kcal.</p>
-      <p class="sc-msg sc-err" id="journal-fail" hidden>La dépense n’a pas été enregistrée.</p>
+      <p class="sc-msg sc-ok" id="journal-ok" hidden>Journée enregistrée.</p>
+      <p class="sc-msg sc-err" id="journal-bad" hidden>Indique au moins un chiffre : kcal mangées entre 0 et 10 000, kcal dépensées entre 1 000 et 8 000.</p>
+      <p class="sc-msg sc-err" id="journal-fail" hidden>La journée n’a pas été enregistrée.</p>
     </details>
 
     <div class="sc-grid2">
@@ -490,6 +491,7 @@
         <li>Si tu saisis toi-même les kcal dépensées, c’est ce chiffre qui compte.</li>
         <li>Sinon, les kcal totales mesurées par l’Oura pour ce jour (journées terminées seulement : la journée en cours reste estimée).</li>
         <li>Sinon, une estimation : métabolisme de la dernière pesée × <span data-draw="obj-facteur_activite">—</span> (vie quotidienne), plus les kcal des séances faites ce jour-là.</li>
+        <li>Jour passé sans aucun repas saisi : surplus de <span data-draw="obj-surplus_defaut">—</span> kcal par défaut (mangé = dépense + <span data-draw="obj-surplus_defaut">—</span>), marqué « Par défaut » et en gris dans le graphique. « Corriger une journée » permet de mettre les vrais chiffres.</li>
         <li>Les montres et les applis se trompent souvent de 10 à 20 %. Compare le gras théorique de la synthèse avec la balance au bout de 2 à 3 semaines pour calibrer.</li>
       </ul>
     </details>
@@ -499,7 +501,7 @@
 <!-- ===================== RÉGLAGES / SYNCHRONISATION ===================== -->
 <dialog id="reglages" class="sc-dialog" aria-labelledby="reg-titre">
   <div class="sc-dlg-tete">
-    <h2 class="sc-h" id="reg-titre">Synchronisation</h2>
+    <h2 class="sc-h" id="reg-titre">Réglages</h2>
     <form method="dialog"><button class="sc-btn-sm">Fermer</button></form>
   </div>
   <p class="sc-sub" id="reg-etat">—</p>
@@ -523,10 +525,18 @@
     <button type="button" class="sc-btn-sm" id="reg-export">Exporter une sauvegarde</button>
     <button type="button" class="sc-btn-sm" id="reg-oublier">Retirer la clé de ce téléphone</button>
   </div>
+
+  <h3 class="sc-h3">Fond d’écran</h3>
+  <p class="sc-sub">Choisis une photo de ton téléphone. Elle est réduite et gardée sur cet appareil seulement.</p>
+  <div class="sc-dlg-actions sc-dlg-fond">
+    <button type="button" class="sc-btn-sm" id="reg-fond-choisir">Choisir une photo</button>
+    <button type="button" class="sc-btn-sm" id="reg-fond-origine">Remettre le fond d’origine</button>
+  </div>
 </dialog>
 
 <script src="js/d3.min.js"></script>
 <script src="js/engine.js"></script>
+<script src="js/fond.js"></script>
 <script src="js/app.js"></script>
 <script src="js/forms.js"></script>
 <script src="js/aliments.js"></script>

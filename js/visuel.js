@@ -45,7 +45,7 @@ dash.calc('score_semaine', {
     const j = (jours || []).filter((x) => x.bilan != null && dans(x.date));
     if (j.length) {
       const def = -j.reduce((s, x) => s + x.bilan, 0);
-      comp.deficit = {valeur: Math.round(def), jours: j.length, cible: SCORE.deficit_jour * j.length,
+      comp.deficit = {valeur: Math.round(def), jours: j.length, defaut: j.filter((x) => x.defaut).length, cible: SCORE.deficit_jour * j.length,
         score: borne(def / (SCORE.deficit_jour * j.length), 0, 1) * 10};
     }
     // Protéines : moyenne par jour saisi, rapportée à l'objectif
@@ -289,7 +289,7 @@ dash.draw('score-detail', (el) => {
   const bits = [];
   bits.push('Perte de gras : ' + (s.gras ? scSigned(-s.gras.valeur, 1) + ' kg/sem. → ' + scFmt(s.gras.score, 1) + '/10' : 'pas assez de pesées'));
   bits.push('Séances : ' + s.seances.valeur + ' → ' + scFmt(s.seances.score, 1) + '/10');
-  bits.push('Déficit : ' + (s.deficit ? scFmt(s.deficit.valeur, 0) + ' kcal sur ' + s.deficit.jours + ' j saisis → ' + scFmt(s.deficit.score, 1) + '/10' : 'aucun jour saisi'));
+  bits.push('Déficit : ' + (s.deficit ? scFmt(s.deficit.valeur, 0) + ' kcal sur ' + s.deficit.jours + ' j' + (s.deficit.defaut ? ' (dont ' + s.deficit.defaut + ' sans repas, comptés à +' + OBJ.surplus_defaut + ')' : '') + ' → ' + scFmt(s.deficit.score, 1) + '/10' : 'aucun jour saisi'));
   bits.push('Protéines : ' + (s.proteines ? s.proteines.valeur + ' g/j en moyenne → ' + scFmt(s.proteines.score, 1) + '/10' : 'aucun jour saisi'));
   el.textContent = 'Du ' + scDate(s.debut) + ' au ' + scDate(s.fin) + ' : score ' + scFmt(s.score, 1) + '/10. ' + bits.join(' · ') + '.';
 });
@@ -408,27 +408,15 @@ dash.draw('sante-nuits', (el) => {
 });
 
 /* ---------- Séances : pas par jour avec filtre ---------- */
-window.scPasPeriode = '7';
 dash.draw('ch-pas', (el) => {
   const d = dash.data('oura_j');
   if (d.status === 'loading') return;
-  const rows = (d.status === 'ok' && d.data ? d.data : []).filter((r) => r.pas != null);
-  const today = scToday();
-  const f = scPasPeriode === 'mois' ? (r) => r.date.slice(0, 7) === today.slice(0, 7)
-    : scPasPeriode === 'annee' ? (r) => r.date.slice(0, 4) === today.slice(0, 4)
-    : (r) => r.date >= scAdd(today, -7);
-  const choisis = rows.filter(f);
-  const C0 = dash.colors[0];
-  scLine(el, choisis, {aria: 'Courbe des pas par jour', minPad: 500, series: [{key: 'pas', label: 'Pas', color: C0, dec: 0, dots: choisis.length > 60 ? false : true}],
+  const choisis = scFiltrePeriode('ch-pas', (d.status === 'ok' && d.data ? d.data : []).filter((r) => r.pas != null));
+  scLine(el, choisis, {aria: 'Courbe des pas par jour', minPad: 500, series: [{key: 'pas', label: 'Pas', color: dash.colors[0], dec: 0}],
     refs: [{v: OBJ.pas, label: scFmt(OBJ.pas, 0)}]});
   const moyEl = document.getElementById('pas-moyenne');
   if (moyEl) moyEl.textContent = choisis.length ? 'Moyenne : ' + scFmt(choisis.reduce((s, r) => s + r.pas, 0) / choisis.length, 0) + ' pas par jour sur ' + choisis.length + ' jour' + (choisis.length > 1 ? 's' : '') + '.' : '';
 });
-document.querySelectorAll('[data-pas]').forEach((b) => b.addEventListener('click', () => {
-  scPasPeriode = b.dataset.pas;
-  document.querySelectorAll('[data-pas]').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
-  dash.draw('ch-pas');
-}));
 
 /* Dernier nombre de pas connu (journées terminées) */
 dash.calc('pas_dernier', {
@@ -437,3 +425,34 @@ dash.calc('pas_dernier', {
   description: 'Le dernier jour terminé avec un nombre de pas.',
   fn: (oura_j) => { const r = (oura_j || []).filter((x) => x.pas != null); return r.length ? [r[r.length - 1]] : []; }
 });
+
+/* ---------- Repas : « Corriger une journée » ---------- */
+// Affiche, pour la date choisie, les valeurs retenues par défaut (ou actuelles) et les met en transparence dans les champs.
+function scMoyenneDepense(avant) {
+  const d = dash.data('jours');
+  const v = (d.status === 'ok' && d.data ? d.data : []).filter((y) => y.date < avant && y.date >= scAdd(avant, -7) && y.kcal_depensees != null && !y.defaut).map((y) => y.kcal_depensees);
+  return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null;
+}
+dash.draw('journal-defauts', (el) => {
+  const f = document.getElementById('form-journal');
+  if (!f) return;
+  const date = f.elements.namedItem('jour').value || scToday();
+  const d = dash.data('jours');
+  const x = (d.status === 'ok' && d.data ? d.data : []).find((y) => y.date === date);
+  let dep, mang, texte;
+  if (x && x.defaut) {
+    dep = x.kcal_depensees; mang = x.kcal_mangees;
+    texte = 'Aucun repas ce jour-là. Par défaut : ' + scFmt(dep, 0) + ' kcal dépensées (' + x.depense_source.replace('Par défaut · ', '').replace('Moyenne 7 j', 'moyenne des 7 jours précédents') + ') et ' + scFmt(mang, 0) + ' kcal mangées (+' + OBJ.surplus_defaut + ').';
+  } else if (x && x.kcal_mangees != null) {
+    dep = x.kcal_depensees; mang = x.kcal_mangees;
+    texte = 'Actuellement : ' + scFmt(mang, 0) + ' kcal mangées' + (x.repas ? ' (' + x.repas + ' repas)' : '') + ' et ' + (dep != null ? scFmt(dep, 0) + ' kcal dépensées (' + x.depense_source.toLowerCase() + ')' : 'dépense inconnue') + '. Saisis un chiffre pour le remplacer.';
+  } else {
+    dep = (x && x.kcal_depensees) || scMoyenneDepense(date);
+    mang = dep != null ? dep + OBJ.surplus_defaut : null;
+    texte = dep != null ? 'Rien de saisi pour l’instant. Par défaut : ' + scFmt(dep, 0) + ' kcal dépensées et ' + scFmt(mang, 0) + ' kcal mangées (+' + OBJ.surplus_defaut + ').' : 'Rien de saisi pour l’instant.';
+  }
+  const champ = (n, v) => { const c = f.elements.namedItem(n); if (c) c.placeholder = v != null ? String(v) : ''; };
+  champ('kcal_mangees', mang); champ('kcal_depensees', dep);
+  el.textContent = texte;
+});
+document.querySelectorAll('#form-journal [name="jour"]').forEach((j) => j.addEventListener('change', () => dash.draw('journal-defauts')));

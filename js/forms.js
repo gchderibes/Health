@@ -77,7 +77,7 @@ scFormulaire('form-oura', 'oura', (g, d) => {
 scFormulaire('form-journal', 'journal', (g, d) => {
   const v = {kcal_mangees: scParse(g('kcal_mangees')), proteines: scParse(g('proteines')), alcool: scParse(g('alcool')), kcal_depensees: scParse(g('kcal_depensees'))};
   if (Object.values(v).every((x) => x === undefined)) return null;
-  if (!(scOk(v.kcal_mangees, 300, 8000) && scOk(v.proteines, 0, 500) && scOk(v.alcool, 0, 30) && scOk(v.kcal_depensees, 1000, 8000))) return null;
+  if (!(scOk(v.kcal_mangees, 0, 10000) && scOk(v.proteines, 0, 500) && scOk(v.alcool, 0, 30) && scOk(v.kcal_depensees, 1000, 8000))) return null;
   return compact({date: d, kcal_mangees: r0(v.kcal_mangees), proteines: r0(v.proteines), alcool: r1(v.alcool), kcal_depensees: r0(v.kcal_depensees)});
 }, (db, row, d) => db.doc('data/sante/journal/' + d).set(row), ['kcal_mangees', 'proteines', 'alcool', 'kcal_depensees']);
 

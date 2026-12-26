@@ -1,5 +1,5 @@
 /* ---------- Objectifs (repères fixés) ---------- */
-window.OBJ = {gras15: 15, gras10: 10, kcal_cible: 2350, deficit: 500, proteines: 160, pas: 10000, sommeil: 7.5, facteur_activite: 1.4, kcal_par_kg: 7700, muscle: 35, surplus_defaut: 500};
+window.OBJ = {gras15: 15, gras10: 10, kcal_cible: 2100, deficit: 500, proteines: 160, pas: 10000, sommeil: 7.5, facteur_activite: 1.4, kcal_par_kg: 7700, muscle: 35, surplus_defaut: 500, oura_reduction: 15};
 
 /* ---------- Outils ---------- */
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -199,7 +199,7 @@ dash.calc('repas_recents', {
 dash.calc('jours', {
   inputs: ['journal', 'repas_c', 'oura_j', 'seances_c', 'mesures'],
   title: 'Bilan calorique par jour',
-  description: 'Somme des repas du jour (ou correction saisie) moins la dépense. Dépense : saisie si elle existe, sinon kcal totales Oura, sinon métabolisme × facteur d’activité + séances du jour. Jour passé sans repas : dépense mesurée (ou moyenne des 7 jours précédents) et mangé = dépense + 500 kcal par défaut.',
+  description: 'Somme des repas du jour (ou correction saisie) moins la dépense. Dépense : saisie si elle existe, sinon kcal totales Oura réduites de 15 %, sinon métabolisme × facteur d’activité + séances du jour. Jour passé sans repas : dépense mesurée (ou moyenne des 7 jours précédents) et mangé = dépense + 500 kcal par défaut.',
   fn: (journal, repas_c, oura_j, seances_c, mesures) => {
     const J = {}, O = {}, S = {}, NS = {}, R = {};
     journal.forEach((r) => { const d = String(r.date || r.id); if (scISO.test(d)) J[d] = r; });
@@ -225,7 +225,7 @@ dash.calc('jours', {
       const mangees = scN(j.kcal_mangees) != null ? Math.round(scN(j.kcal_mangees)) : (rr ? Math.round(rr.kcal) : null), saisie = scN(j.kcal_depensees);
       let dep = null, src = '';
       if (saisie != null) { dep = Math.round(saisie); src = 'Saisie'; }
-      else if (o.kcal_totales != null) { dep = Math.round(o.kcal_totales); src = 'Oura'; }
+      else if (o.kcal_totales != null) { dep = Math.round(o.kcal_totales * (1 - OBJ.oura_reduction / 100)); src = 'Oura −' + OBJ.oura_reduction + ' %'; }
       else if (mangees != null) { dep = Math.round(bmrAu(d) * OBJ.facteur_activite + (S[d] || 0)); src = 'Estimation'; }
       return {date: d, kcal_mangees: mangees, kcal_depensees: dep, depense_source: src,
         bilan: mangees != null && dep != null ? Math.round(mangees - dep) : null,

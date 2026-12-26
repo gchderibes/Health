@@ -449,7 +449,7 @@
 
     <details class="sc-card sc-saisie" id="saisie-journal">
       <summary class="sc-h">Corriger une journée</summary>
-      <p class="sc-sub">Pour une journée sans repas saisis, ou pour remplacer un total. Un jour passé sans rien de saisi compte par défaut pour un surplus de <span data-draw="obj-surplus_defaut">—</span> kcal : dépense mesurée par l’Oura (sinon moyenne des 7 jours précédents) et kcal mangées = dépense + <span data-draw="obj-surplus_defaut">—</span>.</p>
+      <p class="sc-sub">Pour une journée sans repas saisis, ou pour remplacer un total. Un jour passé sans rien de saisi compte par défaut pour un surplus de <span data-draw="obj-surplus_defaut">—</span> kcal : dépense mesurée par l’Oura, réduite de <span data-draw="obj-oura_reduction">—</span> % (sinon moyenne des 7 jours précédents) et kcal mangées = dépense + <span data-draw="obj-surplus_defaut">—</span>.</p>
       <p class="sc-dictee-info" data-draw="journal-defauts"></p>
       <form class="sc-form" id="form-journal" novalidate>
         <label class="sc-field">Date<input type="date" name="jour" min="2026-01-01" max="2035-12-31" required></label>
@@ -489,7 +489,7 @@
       <summary>Comment la dépense est calculée</summary>
       <ul>
         <li>Si tu saisis toi-même les kcal dépensées, c’est ce chiffre qui compte.</li>
-        <li>Sinon, les kcal totales mesurées par l’Oura pour ce jour (journées terminées seulement : la journée en cours reste estimée).</li>
+        <li>Sinon, les kcal totales mesurées par l’Oura pour ce jour, réduites de <span data-draw="obj-oura_reduction">—</span> % car les bagues et montres surestiment souvent la dépense ; le tableau des nuits garde le chiffre brut (journées terminées seulement : la journée en cours reste estimée).</li>
         <li>Sinon, une estimation : métabolisme de la dernière pesée × <span data-draw="obj-facteur_activite">—</span> (vie quotidienne), plus les kcal des séances faites ce jour-là.</li>
         <li>Jour passé sans aucun repas saisi : surplus de <span data-draw="obj-surplus_defaut">—</span> kcal par défaut (mangé = dépense + <span data-draw="obj-surplus_defaut">—</span>), marqué « Par défaut » et en gris dans le graphique. « Corriger une journée » permet de mettre les vrais chiffres.</li>
         <li>Les montres et les applis se trompent souvent de 10 à 20 %. Compare le gras théorique de la synthèse avec la balance au bout de 2 à 3 semaines pour calibrer.</li>
